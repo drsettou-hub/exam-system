@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>شاشة عرض توزيع القاعات والمقاعد</title>
+  <style>
+    body { margin:0; background:#020617; color:#f8fafc; font-family:system-ui,Tahoma,sans-serif; }
+    header { display:flex; justify-content:space-between; align-items:center; padding:14px 24px; background:#0f172a; border-bottom:2px solid #1e293b; }
+    .bar-wrap { height:6px; background:#1e293b; width:100%; }
+    .bar { height:100%; width:0%; background:#38bdf8; transition:width .2s linear; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(460px,1fr)); gap:16px; padding:18px; }
+    .room-card { background:#0f172a; border:1px solid #334155; border-radius:14px; padding:14px; }
+    .room-card h2 { margin:0 0 10px; color:#38bdf8; }
+    table { width:100%; border-collapse:collapse; font-size:18px; }
+    th, td { border-bottom:1px solid #1e293b; padding:8px; text-align:right; }
+    .debt { background:#7c2d12; color:#fed7aa; padding:2px 8px; border-radius:6px; font-size:14px; }
+    button { padding:8px 14px; border-radius:8px; border:none; background:#0284c7; color:#fff; font-weight:700; cursor:pointer; }
+  </style>
+</head>
+<body>
+<header>
+  <div><strong id="title">توزيع المقاعد والقاعات</strong> <span id="pageInfo" style="color:#94a3b8;margin-right:12px;"></span></div>
+  <div>
+    <button id="toggleBtn">إيقاف مؤقت</button>
+    <button id="nextBtn">المجموعة التالية</button>
+  </div>
+</header>
+<div class="bar-wrap"><div id="progressBar" class="bar"></div></div>
+<div id="board" class="grid"></div>
+
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbzJQwW_kn3lU-KIqtPn6J0JmdBT0fRrgJjFjMTpN9wHBTIQ_6NDlh_lWeU1a4mHJU1HnA/exec';
+const INTERVAL_MS = 10000;
+const ROOMS_PER_PAGE = 2;
+
+let roomGroups = [];
+let pageIdx = 0;
+let paused = false;
+let elapsed = 0;
+
+function groupByRoom(rows) {
+  const map = new Map();
+  rows.forEach(r => {
+    const k = r.room || 'غير محدد';
+    if (!map.has(k)) map.set(k, []);
+    map.get(k).push(r);
+  });
+  return [...map.entries()];
+}
+
+function renderPage() {
+  if (!roomGroups.length) {
+    document.getElementById('board').innerHTML = '<div class="room-card">لا توجد بيانات امتحانات معروضة حالياً.</div>';
+    return;
+  }
+  const totalPages = Math.ceil(roomGroups.length / ROOMS_PER_PAGE);
+  pageIdx = pageIdx % totalPages;
+  const slice = roomGroups.slice(pageIdx * ROOMS_PER_PAGE, (pageIdx + 1) * ROOMS_PER_PAGE);
+  document.getElementById('pageInfo').textContent = `مجموعة ${pageIdx + 1} من ${totalPages}`;
+
+  document.getElementById('board').innerHTML = slice.map(([room, list]) => `
+    <div class="room-card">
+      <h2>القاعة: ${room}</h2>
+      <table>
+        <thead><tr><th>الاسم واللقب</th><th>الفوج</th><th>المقعد</th></tr></thead>
+        <tbody>
+          ${list.slice(0, 18).map(r => `
+            <tr>
+              <td>${r.full_name}</td>
+              <td>${r.sub_group} ${r.debt_tag ? `<span class="debt">${r.debt_tag}</span>` : ''}</td>
+              <td><strong>${r.seat_no}</strong></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `).join('');
+}
+
+async function loadDisplayData() {
+  const today = new Date().toISOString().slice(0, 10);
+  try {
+    const res = await fetch(`${API_URL}?action=display&date=${today}`);
+    const json = await res.json();
+    if (json.ok && json.data) {
+      localStorage.setItem('display_cache', JSON.stringify(json.data));
+      roomGroups = groupByRoom(json.data.rows || []);
+      renderPage();
+      return;
+    }
+  } catch (e) {}
+  const cached = JSON.parse(localStorage.getItem('display_cache') || '{"rows":[]}');
+  roomGroups = groupByRoom(cached.rows || []);
+  renderPage();
+}
+
+document.getElementById('toggleBtn').onclick = (e) => {
+  paused = !paused;
+  e.target.textContent = paused ? 'استئناف' : 'إيقاف مؤقت';
+};
+document.getElementById('nextBtn').onclick = () => { pageIdx++; elapsed = 0; renderPage(); };
+
+loadDisplayData();
+setInterval(loadDisplayData, 60000);
+setInterval(() => {
+  if (paused || !roomGroups.length) return;
+  elapsed += 200;
+  document.getElementById('progressBar').style.width = Math.min(100, (elapsed / INTERVAL_MS) * 100) + '%';
+  if (elapsed >= INTERVAL_MS) {
+    elapsed = 0;
+    pageIdx++;
+    renderPage();
+  }
+}, 200);
+</script>
+</body>
+</html>
