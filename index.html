@@ -6,29 +6,42 @@
   <title>نظام إدارة الامتحانات وحفظ الهواتف</title>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
-    :root { --bg:#0f172a; --card:#1e293b; --txt:#f8fafc; --muted:#94a3b8; --acc:#38bdf8; --ok:#22c55e; --warn:#f59e0b; --err:#ef4444; }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+    :root {
+      --bg:#0f172a; --card:#1e293b; --txt:#f8fafc; --muted:#94a3b8;
+      --acc:#38bdf8; --ok:#22c55e; --warn:#f59e0b; --err:#ef4444; --line:#334155;
+    }
+    * { box-sizing:border-box; font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif; }
     body { margin:0; background:var(--bg); color:var(--txt); }
-    header { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; padding:12px 18px; background:#020617; border-bottom:1px solid #334155; }
+    header {
+      display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center;
+      padding:12px 18px; background:#020617; border-bottom:1px solid var(--line);
+    }
     .badge { padding:4px 10px; border-radius:999px; font-size:12px; background:#1e293b; border:1px solid #475569; }
     .online { color:var(--ok); border-color:var(--ok); }
     .offline { color:var(--warn); border-color:var(--warn); }
-    main { max-width:1280px; margin:16px auto; padding:0 14px; }
-    .card { background:var(--card); border:1px solid #334155; border-radius:12px; padding:16px; margin-bottom:14px; }
+    main { max-width:1320px; margin:16px auto; padding:0 14px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
     .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
-    input, select, button { padding:9px 12px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:var(--txt); }
+    input, select, button {
+      padding:9px 12px; border-radius:8px; border:1px solid #475569;
+      background:#0f172a; color:var(--txt); font-size:13px;
+    }
     button { cursor:pointer; background:#0284c7; border:none; font-weight:600; }
+    button:hover { opacity:.92; }
     button.ok { background:#16a34a; }
     button.warn { background:#d97706; }
     button.err { background:#dc2626; }
+    button.ghost { background:#334155; }
     table { width:100%; border-collapse:collapse; margin-top:10px; font-size:13px; }
-    th, td { border:1px solid #334155; padding:8px; text-align:right; }
+    th, td { border:1px solid var(--line); padding:8px; text-align:right; }
     th { background:#0f172a; }
     .kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px,1fr)); gap:10px; }
-    .kpi { background:#0f172a; border:1px solid #334155; border-radius:10px; padding:12px; }
-    .kpi b { font-size:22px; display:block; color:var(--acc); }
+    .kpi { background:#0f172a; border:1px solid var(--line); border-radius:10px; padding:12px; }
+    .kpi b { font-size:22px; display:block; color:var(--acc); margin-top:4px; }
     .hidden { display:none !important; }
     .tag-debt { background:#7c2d12; color:#fed7aa; padding:2px 6px; border-radius:6px; font-size:11px; }
+    .split-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(360px,1fr)); gap:12px; margin-top:12px; }
+    hr { border:none; border-top:1px solid var(--line); margin:16px 0; }
 
     /* طباعة A4 */
     #printSheet { display:none; background:#fff; color:#000; padding:18px; }
@@ -58,7 +71,7 @@
 <main>
   <!-- تسجيل الدخول -->
   <section id="loginCard" class="card" style="max-width:420px;margin:40px auto;">
-    <h3>تسجيل الدخول</h3>
+    <h3 style="margin-top:0;">تسجيل الدخول</h3>
     <div class="row" style="flex-direction:column;align-items:stretch;">
       <input id="loginUser" placeholder="اسم المستخدم" autocomplete="username" />
       <input id="loginPass" type="password" placeholder="كلمة المرور" autocomplete="current-password" />
@@ -69,31 +82,45 @@
 
   <!-- التطبيق بعد الدخول -->
   <section id="appView" class="hidden">
+    <!-- شريط الفلاتر والطباعة -->
     <div class="card row">
-      <label>الامتحان:
-        <select id="examSelect"></select>
-      </label>
-      <label>القاعة:
-        <select id="roomSelect"></select>
-      </label>
-      <label>الفوج:
-        <select id="groupSelect"><option value="">الكل</option></select>
-      </label>
+      <label>الامتحان: <select id="examSelect"></select></label>
+      <label>القاعة: <select id="roomSelect"><option value="">كل القاعات</option></select></label>
+      <label>الفوج: <select id="groupSelect"><option value="">الكل</option></select></label>
       <button id="printBtn" class="warn">طباعة ورقة A4</button>
     </div>
 
     <!-- الإحصائيات الحية -->
     <div class="card">
-      <h3>الإحصائيات الحية</h3>
+      <h3 style="margin-top:0;">الإحصائيات الحية</h3>
       <div id="kpiGrid" class="kpis"></div>
-      <div id="statsTables" class="row" style="align-items:flex-start;"></div>
+      <div class="split-grid">
+        <div>
+          <h4 style="margin:8px 0 4px;">حسب القاعة</h4>
+          <table>
+            <thead>
+              <tr><th>القاعة</th><th>المسجلون</th><th>سلّم</th><th>بدون هاتف</th><th>غائب</th><th>لم يُتحقق</th><th>مسترجع</th><th>الالتزام</th></tr>
+            </thead>
+            <tbody id="statsByRoomBody"></tbody>
+          </table>
+        </div>
+        <div>
+          <h4 style="margin:8px 0 4px;">حسب الفوج</h4>
+          <table>
+            <thead>
+              <tr><th>الفوج</th><th>المسجلون</th><th>سلّم</th><th>بدون هاتف</th><th>غائب</th><th>لم يُتحقق</th><th>مسترجع</th><th>الالتزام</th></tr>
+            </thead>
+            <tbody id="statsByGroupBody"></tbody>
+          </table>
+        </div>
+      </div>
     </div>
 
-    <!-- واجهة مكتب الهواتف -->
+    <!-- واجهة مكتب حفظ الهواتف -->
     <div id="deskPanel" class="card hidden">
-      <h3>مكتب حفظ الهواتف (RFID / يدوي)</h3>
+      <h3 style="margin-top:0;">مكتب حفظ الهواتف (RFID / يدوي)</h3>
       <div class="row">
-        <input id="rfidInput" placeholder="امسح RFID أو اكتب رقم التسجيل / الاسم" style="min-width:260px;" autofocus />
+        <input id="rfidInput" placeholder="امسح RFID أو اكتب رقم التسجيل / الاسم" style="min-width:260px;" />
         <input id="manualReason" placeholder="سبب البحث اليدوي (إن وُجد)" />
         <button id="depositBtn" class="ok">تسليم هاتف (تخصيص فتحة)</button>
         <button id="returnBtn" class="warn">استرجاع هاتف</button>
@@ -103,9 +130,9 @@
 
     <!-- واجهة مسؤول التسيير -->
     <div id="supervisorPanel" class="card hidden">
-      <h3>لوحة مسؤول التسيير (القاعة المحددة)</h3>
+      <h3 style="margin-top:0;">لوحة مسؤول التسيير (القاعة المحددة)</h3>
       <div class="row">
-        <input id="supStudentQuery" placeholder="رقم التسجيل أو الاسم" />
+        <input id="supStudentQuery" placeholder="رقم التسجيل أو الاسم (أو اختر من الجدول)" />
         <button id="markNoPhoneBtn" class="warn">حاضر - بدون هاتف</button>
         <button id="markAbsentBtn" class="err">غائب</button>
         <input id="overrideSeatInput" placeholder="مقعد طارئ (مثال: A-12)" />
@@ -116,7 +143,7 @@
 
     <!-- واجهة الإدارة العامة -->
     <div id="adminPanel" class="card hidden">
-      <h3>الإدارة العامة — استيراد وتحديث</h3>
+      <h3 style="margin-top:0;">الإدارة العامة — استيراد وتحديث</h3>
       <div class="row">
         <input type="file" id="excelFile" accept=".xlsx,.csv" />
         <button id="importBtn">استيراد وكشف التعارضات</button>
@@ -127,11 +154,35 @@
         <button id="updateRoomBtn">حفظ القاعة (تحديث 24 ساعة)</button>
       </div>
       <div id="conflictBox" style="margin-top:10px;color:#fca5a5;"></div>
+
+      <hr />
+      <h4 style="margin:0 0 8px;">إدارة حسابات المكتب والتسيير (توليد SHA-256 تلقائي)</h4>
+      <div class="row">
+        <input id="newUserName" placeholder="اسم المستخدم (مثال: desk1)" />
+        <input id="newFullName" placeholder="الاسم الكامل" />
+        <input id="newUserPass" type="password" placeholder="كلمة المرور (فارغة عند التعديل فقط)" />
+        <select id="newUserRole">
+          <option value="desk">مكتب حفظ الهواتف (desk)</option>
+          <option value="supervisor">مسؤول تسيير (supervisor)</option>
+          <option value="admin">إدارة عامة (admin)</option>
+        </select>
+        <input id="newUserBoxes" placeholder="العلب المسندة (مثال: A,B)" />
+        <label class="row" style="gap:4px;"><input type="checkbox" id="newUserActive" checked /> نشط</label>
+        <button id="saveUserBtn" class="ok">حفظ / إنشاء الحساب</button>
+        <button id="clearUserFormBtn" class="ghost">تفريغ</button>
+      </div>
+      <div id="userAdminMsg" style="margin-top:8px;color:#86efac;"></div>
+      <table>
+        <thead>
+          <tr><th>المستخدم</th><th>الاسم</th><th>الدور</th><th>العلب</th><th>الحالة</th><th>إجراء</th></tr>
+        </thead>
+        <tbody id="usersTableBody"></tbody>
+      </table>
     </div>
 
     <!-- جدول الطلبة والمقاعد -->
     <div class="card">
-      <h3>قائمة الطلبة والتوزيع العشوائي الثابت للمقاعد</h3>
+      <h3 style="margin-top:0;">قائمة الطلبة والتوزيع العشوائي الثابت للمقاعد</h3>
       <table>
         <thead>
           <tr>
@@ -174,10 +225,10 @@ const state = {
   user: JSON.parse(localStorage.getItem('auth_user') || 'null'),
   db: JSON.parse(localStorage.getItem('exam_db') || '{"exams":[],"students":[],"enrollments":[],"rooms":[],"boxes":[],"phone_logs":[],"seats":[],"settings":[]}'),
   queue: JSON.parse(localStorage.getItem('sync_queue') || '[]'),
+  users: [],
   selectedStudentId: ''
 };
 
-// Seeded PRNG (Mulberry32) لضمان ثبات المقاعد عند إعادة التحميل
 function seededShuffle(list, seedStr) {
   let h = 2166136261;
   for (let i = 0; i < seedStr.length; i++) {
@@ -226,23 +277,27 @@ function enqueueEvent(ev) {
   if (navigator.onLine) syncQueue();
 }
 
+async function postApi(body) {
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(body)
+  });
+  return res.json();
+}
+
 async function syncQueue() {
   if (!navigator.onLine || !state.token || !state.queue.length) return;
   const batch = state.queue.slice();
   try {
-    const res = await fetch(API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'sync', token: state.token, device_id: DEVICE_ID, events: batch })
-    });
-    const data = await res.json();
+    const data = await postApi({ action: 'sync', token: state.token, device_id: DEVICE_ID, events: batch });
     if (data.ok) {
       const done = new Set((data.results || []).filter(r => ['applied','deduped'].includes(r.status)).map(r => r.event_id));
       state.queue = state.queue.filter(ev => !done.has(ev.event_id));
       saveLocal();
       await pullBootstrap();
     }
-  } catch (e) { /* يبقى في الطابور */ }
+  } catch (e) {}
 }
 
 async function pullBootstrap() {
@@ -259,14 +314,18 @@ async function pullBootstrap() {
 }
 
 function allocateNextSlot(examId) {
-  const allowedBoxes = (state.user && state.user.assigned_boxes) || ['A', 'B'];
+  const allowedBoxes = (state.user && state.user.assigned_boxes && state.user.assigned_boxes.length)
+    ? state.user.assigned_boxes
+    : (state.db.boxes || []).map(b => b.box_letter);
+
   const used = new Set(
-    state.db.phone_logs
+    (state.db.phone_logs || [])
       .filter(l => String(l.exam_id) === String(examId) && l.status === 'deposited' && l.box_slot)
       .map(l => String(l.box_slot))
   );
+
   for (const boxLetter of allowedBoxes) {
-    const boxCfg = state.db.boxes.find(b => String(b.box_letter) === String(boxLetter));
+    const boxCfg = (state.db.boxes || []).find(b => String(b.box_letter) === String(boxLetter));
     const count = Number((boxCfg && boxCfg.slots_count) || 30);
     for (let i = 1; i <= count; i++) {
       const slot = `${boxLetter}-${i}`;
@@ -279,7 +338,7 @@ function allocateNextSlot(examId) {
 function findStudent(query) {
   const q = String(query || '').trim().toLowerCase();
   if (!q) return null;
-  return state.db.students.find(s =>
+  return (state.db.students || []).find(s =>
     String(s.rfid_uid || '').toLowerCase() === q ||
     String(s.reg_no || '').toLowerCase() === q ||
     `${s.last_name} ${s.first_name}`.toLowerCase().includes(q)
@@ -287,15 +346,15 @@ function findStudent(query) {
 }
 
 function getExamRoster(examId) {
-  const exam = state.db.exams.find(e => String(e.exam_id) === String(examId));
+  const exam = (state.db.exams || []).find(e => String(e.exam_id) === String(examId));
   if (!exam) return [];
-  const enrolled = state.db.enrollments.filter(en => String(en.module) === String(exam.module));
-  const studentMap = new Map(state.db.students.map(s => [String(s.student_id), s]));
+  const enrolled = (state.db.enrollments || []).filter(en => String(en.module) === String(exam.module));
+  const studentMap = new Map((state.db.students || []).map(s => [String(s.student_id), s]));
   const seatOverrides = new Map(
-    state.db.seats.filter(s => String(s.exam_id) === String(examId)).map(s => [String(s.student_id), s])
+    (state.db.seats || []).filter(s => String(s.exam_id) === String(examId)).map(s => [String(s.student_id), s])
   );
   const logsMap = new Map();
-  state.db.phone_logs
+  (state.db.phone_logs || [])
     .filter(l => String(l.exam_id) === String(examId))
     .sort((a, b) => Number(a.client_ts || 0) - Number(b.client_ts || 0))
     .forEach(l => logsMap.set(String(l.student_id), l));
@@ -309,15 +368,14 @@ function getExamRoster(examId) {
       student_id: st.student_id,
       reg_no: st.reg_no,
       full_name: `${st.last_name} ${st.first_name}`,
-      sub_group: en.sub_group_override || exam.sub_group,
+      sub_group: en.sub_group_override || exam.sub_group || 'غير محدد',
       debt_tag: (String(en.is_debt).toLowerCase() === 'true' || en.debt_tag) ? (en.debt_tag || 'دين') : '',
-      room: (ov && ov.room) || exam.room,
+      room: (ov && ov.room) || exam.room || 'غير محدد',
       manual_seat: ov ? ov.seat_no : '',
       log: log || { status: 'pending', box_slot: '' }
     };
   }).filter(Boolean);
 
-  // توزيع عشوائي ثابت لكل قاعة
   const byRoom = new Map();
   rows.forEach(r => {
     const list = byRoom.get(r.room) || [];
@@ -338,6 +396,107 @@ function getExamRoster(examId) {
   return finalRows;
 }
 
+function summarize(list) {
+  const total = list.length;
+  const deposited = list.filter(r => r.log.status === 'deposited').length;
+  const returned = list.filter(r => r.log.status === 'returned').length;
+  const noPhone = list.filter(r => r.log.status === 'no_phone').length;
+  const absent = list.filter(r => r.log.status === 'absent').length;
+  const pending = list.filter(r => !r.log.status || r.log.status === 'pending').length;
+  const compliance = total ? Math.round(((deposited + returned + noPhone) / total) * 100) : 0;
+  return { total, deposited, returned, noPhone, absent, pending, compliance };
+}
+
+function renderStats(roster) {
+  const s = summarize(roster);
+  document.getElementById('kpiGrid').innerHTML = `
+    <div class="kpi"><span>المسجلون</span><b>${s.total}</b></div>
+    <div class="kpi"><span>سلّم هاتفاً (نشط)</span><b>${s.deposited}</b></div>
+    <div class="kpi"><span>حاضر بدون هاتف</span><b>${s.noPhone}</b></div>
+    <div class="kpi"><span>غائب</span><b>${s.absent}</b></div>
+    <div class="kpi"><span>لم يُتحقق منه</span><b>${s.pending}</b></div>
+    <div class="kpi"><span>المسترجع</span><b>${s.returned}</b></div>
+    <div class="kpi"><span>نسبة الالتزام</span><b>${s.compliance}%</b></div>
+  `;
+
+  const renderGroupTable = (keyFn, targetId) => {
+    const map = new Map();
+    roster.forEach(r => {
+      const k = keyFn(r);
+      if (!map.has(k)) map.set(k, []);
+      map.get(k).push(r);
+    });
+    document.getElementById(targetId).innerHTML = [...map.entries()].map(([k, list]) => {
+      const m = summarize(list);
+      return `<tr><td>${k}</td><td>${m.total}</td><td>${m.deposited}</td><td>${m.noPhone}</td><td>${m.absent}</td><td>${m.pending}</td><td>${m.returned}</td><td>${m.compliance}%</td></tr>`;
+    }).join('') || '<tr><td colspan="8">لا توجد بيانات</td></tr>';
+  };
+
+  renderGroupTable(r => r.room, 'statsByRoomBody');
+  renderGroupTable(r => r.sub_group, 'statsByGroupBody');
+}
+
+function statusLabel(s) {
+  return ({ deposited:'سلّم هاتفاً', returned:'مسترجع', no_phone:'حاضر - بدون هاتف', absent:'غائب', pending:'لم يُتحقق منه' })[s] || 'لم يُتحقق منه';
+}
+
+function renderRoster(rows) {
+  document.getElementById('rosterBody').innerHTML = rows.map((r, i) => `
+    <tr onclick="selectStudent('${r.student_id}')" style="cursor:pointer;${state.selectedStudentId===r.student_id?'background:#1e3a8a':''}">
+      <td>${i + 1}</td>
+      <td>${r.seat_no}</td>
+      <td>${r.reg_no}</td>
+      <td>${r.full_name}</td>
+      <td>${r.sub_group} ${r.debt_tag ? `<span class="tag-debt">${r.debt_tag}</span>` : ''}</td>
+      <td>${r.room}</td>
+      <td>${r.log.box_slot || '-'}</td>
+      <td>${statusLabel(r.log.status)}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="8">لا توجد بيانات مطابقة</td></tr>';
+}
+
+window.selectStudent = (id) => {
+  state.selectedStudentId = id;
+  renderAll();
+};
+
+function renderUsersTable() {
+  const tb = document.getElementById('usersTableBody');
+  if (!tb) return;
+  tb.innerHTML = (state.users || []).map((u, idx) => `
+    <tr>
+      <td>${u.username}</td>
+      <td>${u.full_name}</td>
+      <td>${u.role}</td>
+      <td>${u.assigned_boxes || '-'}</td>
+      <td>${u.active ? 'نشط' : 'معطّل'}</td>
+      <td><button onclick="fillUserForm(${idx})">تعديل</button></td>
+    </tr>
+  `).join('') || '<tr><td colspan="6">لا توجد حسابات معروضة</td></tr>';
+}
+
+window.fillUserForm = (idx) => {
+  const u = state.users[idx];
+  if (!u) return;
+  document.getElementById('newUserName').value = u.username;
+  document.getElementById('newFullName').value = u.full_name || '';
+  document.getElementById('newUserPass').value = '';
+  document.getElementById('newUserRole').value = u.role || 'desk';
+  document.getElementById('newUserBoxes').value = u.assigned_boxes || '';
+  document.getElementById('newUserActive').checked = !!u.active;
+};
+
+async function loadUsersList() {
+  if (!state.user || state.user.role !== 'admin' || !navigator.onLine) return;
+  try {
+    const data = await postApi({ action: 'list_users', token: state.token });
+    if (data.ok) {
+      state.users = data.users || [];
+      renderUsersTable();
+    }
+  } catch (e) {}
+}
+
 function renderAll() {
   if (!state.user) return;
   document.getElementById('loginCard').classList.add('hidden');
@@ -353,7 +512,7 @@ function renderAll() {
 
   const examSel = document.getElementById('examSelect');
   const prevExam = examSel.value;
-  examSel.innerHTML = state.db.exams.map(e => `<option value="${e.exam_id}">${e.date} | ${e.time_slot} | ${e.module} (${e.room})</option>`).join('');
+  examSel.innerHTML = (state.db.exams || []).map(e => `<option value="${e.exam_id}">${e.date} | ${e.time_slot} | ${e.module} (${e.room})</option>`).join('');
   if (prevExam) examSel.value = prevExam;
   const examId = examSel.value;
 
@@ -378,81 +537,37 @@ function renderAll() {
 
   renderStats(roster);
   renderRoster(filtered);
+  if (state.user.role === 'admin') loadUsersList();
 }
 
-function renderStats(roster) {
-  const total = roster.length;
-  const deposited = roster.filter(r => r.log.status === 'deposited').length;
-  const returned = roster.filter(r => r.log.status === 'returned').length;
-  const noPhone = roster.filter(r => r.log.status === 'no_phone').length;
-  const absent = roster.filter(r => r.log.status === 'absent').length;
-  const pending = roster.filter(r => !r.log.status || r.log.status === 'pending').length;
-  const compliance = total ? Math.round(((deposited + returned + noPhone) / total) * 100) : 0;
-
-  document.getElementById('kpiGrid').innerHTML = `
-    <div class="kpi"><span>المسجلون</span><b>${total}</b></div>
-    <div class="kpi"><span>سلّم هاتفاً (نشط)</span><b>${deposited}</b></div>
-    <div class="kpi"><span>حاضر بدون هاتف</span><b>${noPhone}</b></div>
-    <div class="kpi"><span>غائب</span><b>${absent}</b></div>
-    <div class="kpi"><span>لم يُتحقق منه</span><b>${pending}</b></div>
-    <div class="kpi"><span>المسترجع</span><b>${returned}</b></div>
-    <div class="kpi"><span>نسبة الالتزام</span><b>${compliance}%</b></div>
-  `;
-}
-
-function statusLabel(s) {
-  return ({ deposited:'سلّم هاتفاً', returned:'مسترجع', no_phone:'حاضر - بدون هاتف', absent:'غائب', pending:'لم يُتحقق منه' })[s] || 'لم يُتحقق منه';
-}
-
-function renderRoster(rows) {
-  const tbody = document.getElementById('rosterBody');
-  tbody.innerHTML = rows.map((r, i) => `
-    <tr onclick="selectStudent('${r.student_id}')" style="cursor:pointer;${state.selectedStudentId===r.student_id?'background:#1e3a8a':''}">
-      <td>${i + 1}</td>
-      <td>${r.seat_no}</td>
-      <td>${r.reg_no}</td>
-      <td>${r.full_name}</td>
-      <td>${r.sub_group} ${r.debt_tag ? `<span class="tag-debt">${r.debt_tag}</span>` : ''}</td>
-      <td>${r.room}</td>
-      <td>${r.log.box_slot || '-'}</td>
-      <td>${statusLabel(r.log.status)}</td>
-    </tr>
-  `).join('');
-}
-
-window.selectStudent = (id) => {
-  state.selectedStudentId = id;
-  renderAll();
-};
-
-// أحداث التسليم والاسترجاع
+// مكتب الهواتف
 document.getElementById('depositBtn').onclick = () => {
   const examId = document.getElementById('examSelect').value;
-  const st = findStudent(document.getElementById('rfidInput').value) || state.db.students.find(s => s.student_id === state.selectedStudentId);
+  const st = findStudent(document.getElementById('rfidInput').value) || (state.db.students || []).find(s => s.student_id === state.selectedStudentId);
   if (!st) return alert('لم يتم العثور على الطالب');
 
-  const existingActive = state.db.phone_logs.find(l => String(l.exam_id) === String(examId) && String(l.student_id) === String(st.student_id) && l.status === 'deposited');
+  const existingActive = (state.db.phone_logs || []).find(l => String(l.exam_id) === String(examId) && String(l.student_id) === String(st.student_id) && l.status === 'deposited');
   if (existingActive) return alert('هذا الطالب لديه هاتف نشط بالفعل في العلبة ' + existingActive.box_slot);
 
   const slot = allocateNextSlot(examId);
   if (!slot) return alert('لا توجد فتحة شاغرة ضمن نطاق علبك');
 
-  const roster = getExamRoster(examId).find(r => String(r.student_id) === String(st.student_id));
+  const rosterItem = getExamRoster(examId).find(r => String(r.student_id) === String(st.student_id));
   const log = { log_id: crypto.randomUUID(), exam_id: examId, student_id: st.student_id, box_slot: slot, status: 'deposited', deposit_time: new Date().toISOString(), client_ts: Date.now() };
   state.db.phone_logs.push(log);
   enqueueEvent({ type: 'phone_deposit', ...log, reason: document.getElementById('manualReason').value });
   saveLocal();
   renderAll();
-  document.getElementById('deskFeedback').innerHTML = `✅ العلبة: <b>${slot}</b> | القاعة: <b>${roster?.room || '-'}</b> | المقعد: <b>${roster?.seat_no || '-'}</b>`;
+  document.getElementById('deskFeedback').innerHTML = `✅ العلبة: <b>${slot}</b> | القاعة: <b>${rosterItem?.room || '-'}</b> | المقعد: <b>${rosterItem?.seat_no || '-'}</b>`;
   document.getElementById('rfidInput').value = '';
   document.getElementById('rfidInput').focus();
 };
 
 document.getElementById('returnBtn').onclick = () => {
   const examId = document.getElementById('examSelect').value;
-  const st = findStudent(document.getElementById('rfidInput').value) || state.db.students.find(s => s.student_id === state.selectedStudentId);
+  const st = findStudent(document.getElementById('rfidInput').value) || (state.db.students || []).find(s => s.student_id === state.selectedStudentId);
   if (!st) return alert('اختر الطالب أو امسح البطاقة');
-  const log = state.db.phone_logs.find(l => String(l.exam_id) === String(examId) && String(l.student_id) === String(st.student_id) && l.status === 'deposited');
+  const log = (state.db.phone_logs || []).find(l => String(l.exam_id) === String(examId) && String(l.student_id) === String(st.student_id) && l.status === 'deposited');
   if (!log) return alert('لا يوجد هاتف نشط لهذا الطالب');
   log.status = 'returned';
   log.return_time = new Date().toISOString();
@@ -462,10 +577,10 @@ document.getElementById('returnBtn').onclick = () => {
   renderAll();
 };
 
+// مسؤول التسيير
 function setSupervisorStatus(status) {
   const examId = document.getElementById('examSelect').value;
-  const q = document.getElementById('supStudentQuery').value;
-  const st = findStudent(q) || state.db.students.find(s => s.student_id === state.selectedStudentId);
+  const st = findStudent(document.getElementById('supStudentQuery').value) || (state.db.students || []).find(s => s.student_id === state.selectedStudentId);
   if (!st) return alert('حدد الطالب');
   const log = { log_id: crypto.randomUUID(), exam_id: examId, student_id: st.student_id, status, client_ts: Date.now() };
   state.db.phone_logs.push(log);
@@ -479,7 +594,7 @@ document.getElementById('markAbsentBtn').onclick = () => setSupervisorStatus('ab
 document.getElementById('overrideSeatBtn').onclick = () => {
   const examId = document.getElementById('examSelect').value;
   const seatNo = document.getElementById('overrideSeatInput').value.trim();
-  const room = document.getElementById('roomSelect').value || state.db.exams.find(e => e.exam_id === examId)?.room;
+  const room = document.getElementById('roomSelect').value || (state.db.exams || []).find(e => e.exam_id === examId)?.room;
   if (!state.selectedStudentId || !seatNo) return alert('اختر طالباً وأدخل المقعد');
   state.db.seats.push({ exam_id: examId, student_id: state.selectedStudentId, room, seat_no: seatNo, manual_override: true });
   enqueueEvent({ type: 'seat_override', exam_id: examId, student_id: state.selectedStudentId, room, seat_no: seatNo });
@@ -490,7 +605,7 @@ document.getElementById('overrideSeatBtn').onclick = () => {
 document.getElementById('overrideReturnBtn').onclick = () => {
   const examId = document.getElementById('examSelect').value;
   if (!state.selectedStudentId) return alert('اختر طالباً');
-  const log = state.db.phone_logs.find(l => String(l.exam_id) === String(examId) && String(l.student_id) === String(state.selectedStudentId) && l.status === 'deposited');
+  const log = (state.db.phone_logs || []).find(l => String(l.exam_id) === String(examId) && String(l.student_id) === String(state.selectedStudentId) && l.status === 'deposited');
   if (!log) return alert('لا يوجد هاتف نشط');
   log.status = 'returned';
   log.return_time = new Date().toISOString();
@@ -499,7 +614,7 @@ document.getElementById('overrideReturnBtn').onclick = () => {
   renderAll();
 };
 
-// استيراد Excel/CSV
+// الإدارة: استيراد، تحديث قاعة، تصدير، حسابات
 document.getElementById('importBtn').onclick = async () => {
   const file = document.getElementById('excelFile').files[0];
   if (!file) return alert('اختر ملف Excel/CSV');
@@ -518,12 +633,7 @@ document.getElementById('importBtn').onclick = async () => {
   renderAll();
 
   if (navigator.onLine) {
-    const res = await fetch(API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'import_data', token: state.token, payload })
-    });
-    const data = await res.json();
+    const data = await postApi({ action: 'import_data', token: state.token, payload });
     const conflicts = (data.report && data.report.conflicts) || [];
     document.getElementById('conflictBox').textContent = conflicts.length
       ? 'تنبيه تعارضات: ' + JSON.stringify(conflicts)
@@ -535,23 +645,55 @@ document.getElementById('updateRoomBtn').onclick = async () => {
   const examId = document.getElementById('examSelect').value;
   const room = document.getElementById('newRoomInput').value.trim();
   if (!room) return;
-  const ex = state.db.exams.find(e => e.exam_id === examId);
+  const ex = (state.db.exams || []).find(e => e.exam_id === examId);
   if (ex) ex.room = room;
   saveLocal();
   renderAll();
   if (navigator.onLine) {
-    await fetch(API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'update_exam_room', token: state.token, exam_id: examId, room })
-    });
+    await postApi({ action: 'update_exam_room', token: state.token, exam_id: examId, room });
   }
+};
+
+document.getElementById('exportCsvBtn').onclick = () => {
+  const examId = document.getElementById('examSelect').value;
+  const rows = getExamRoster(examId);
+  const headers = ['seat_no','reg_no','full_name','sub_group','debt_tag','room','box_slot','status'];
+  const csv = [headers.join(','), ...rows.map(r => headers.map(h => `"${String(h==='box_slot'?r.log.box_slot:h==='status'?r.log.status:r[h]||'').replace(/"/g,'""')}"`).join(','))].join('\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `exam-${examId || 'report'}.csv`;
+  a.click();
+};
+
+document.getElementById('saveUserBtn').onclick = async () => {
+  if (!navigator.onLine) return alert('إدارة الحسابات تتطلب اتصالاً بالإنترنت.');
+  const payload = {
+    username: document.getElementById('newUserName').value.trim(),
+    full_name: document.getElementById('newFullName').value.trim(),
+    password: document.getElementById('newUserPass').value,
+    role: document.getElementById('newUserRole').value,
+    assigned_boxes: document.getElementById('newUserBoxes').value.trim(),
+    active: document.getElementById('newUserActive').checked
+  };
+  if (!payload.username) return alert('أدخل اسم المستخدم.');
+  const data = await postApi({ action: 'create_user', token: state.token, user: payload });
+  if (!data.ok) return alert('تعذر حفظ الحساب: ' + (data.error || ''));
+  document.getElementById('newUserPass').value = '';
+  document.getElementById('userAdminMsg').textContent = `تم حفظ الحساب ${payload.username} وتوليد SHA-256 تلقائياً.`;
+  loadUsersList();
+};
+
+document.getElementById('clearUserFormBtn').onclick = () => {
+  ['newUserName','newFullName','newUserPass','newUserBoxes'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('newUserRole').value = 'desk';
+  document.getElementById('newUserActive').checked = true;
 };
 
 // طباعة A4
 document.getElementById('printBtn').onclick = () => {
   const examId = document.getElementById('examSelect').value;
-  const ex = state.db.exams.find(e => e.exam_id === examId);
+  const ex = (state.db.exams || []).find(e => e.exam_id === examId);
   const roomFilter = document.getElementById('roomSelect').value;
   const rows = getExamRoster(examId).filter(r => !roomFilter || r.room === roomFilter);
 
@@ -577,12 +719,7 @@ document.getElementById('loginBtn').onclick = async () => {
   const username = document.getElementById('loginUser').value.trim();
   const passwordHash = await sha256(document.getElementById('loginPass').value);
   try {
-    const res = await fetch(API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'login', username, password_hash: passwordHash })
-    });
-    const data = await res.json();
+    const data = await postApi({ action: 'login', username, password_hash: passwordHash });
     if (!data.ok) return alert('بيانات الدخول غير صحيحة');
     state.token = data.token;
     state.user = data.user;
