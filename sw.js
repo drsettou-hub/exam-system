@@ -1,4 +1,4 @@
-const CACHE_NAME = 'exam-pwa-v1';
+const CACHE_NAME = 'exam-pwa-v2';
 const ASSETS = ['./', './index.html', './display.html'];
 
 self.addEventListener('install', event => {
