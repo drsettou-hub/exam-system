@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>المجلس التأديبي</title>
+  <style>
+    body { margin:0; background:#0f172a; color:#f8fafc; font-family:system-ui,Tahoma,sans-serif; }
+    header { display:flex; justify-content:space-between; align-items:center; padding:12px 18px; background:#020617; border-bottom:1px solid #334155; }
+    main { max-width:1260px; margin:16px auto; padding:0 14px; }
+    .card { background:#1e293b; border:1px solid #334155; border-radius:12px; padding:16px; }
+    select, button, input { padding:8px 10px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; }
+    button.ok { background:#16a34a; border:none; font-weight:700; cursor:pointer; }
+    table { width:100%; border-collapse:collapse; margin-top:10px; font-size:13px; }
+    th, td { border:1px solid #334155; padding:8px; text-align:right; }
+    th { background:#0f172a; }
+  </style>
+</head>
+<body>
+<header>
+  <strong>ملفات المجلس التأديبي</strong>
+  <a href="./index.html" style="color:#38bdf8;">العودة للنظام</a>
+</header>
+<main>
+  <div class="card">
+    <button id="refreshBtn" class="ok">تحديث الملفات</button>
+    <table>
+      <thead><tr><th>الملف</th><th>الطالب</th><th>المخالفة</th><th>الحالة</th><th>الأدلة/الصور</th><th>رفع صورة</th><th>تغيير الحالة</th></tr></thead>
+      <tbody id="body"></tbody>
+    </table>
+  </div>
+</main>
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbx-dmtzEZ9N6jEgFagxunC3yFfWCixlVpMEvjSUoakpMWIa2redRfxd_Gj8Sm9Cde-XUQ/exec';
+const token = localStorage.getItem('token') || '';
+
+async function postApi(body) {
+  const r = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(body) });
+  return r.json();
+}
+
+function compressImage(file) {
+  return new Promise(resolve => {
+    const img = new Image(), reader = new FileReader();
+    reader.onload = () => { img.src = reader.result; };
+    img.onload = () => {
+      const maxW = 1280, scale = Math.min(1, maxW / img.width);
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width * scale; canvas.height = img.height * scale;
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+      resolve(dataUrl.split(',')[1]);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function loadCases() {
+  const res = await postApi({ action: 'list_disciplinary', token });
+  if (!res.ok) return alert(res.error);
+  document.getElementById('body').innerHTML = (res.cases || []).map(c => `
+    <tr>
+      <td>${c.case_id}</td>
+      <td>${c.full_name || c.student_id} (${c.reg_no||''})</td>
+      <td>${c.category} — ${c.summary||''}</td>
+      <td>${c.status}</td>
+      <td>${(c.evidence_urls||'').split('|').filter(Boolean).map((u,k)=>`<a href="${u.trim()}" target="_blank" style="color:#38bdf8;">صورة ${k+1}</a>`).join(' ') || '-'}</td>
+      <td><input type="file" accept="image/*" onchange="uploadEv('${c.case_id}', this.files[0])" /></td>
+      <td>
+        <select onchange="setStatus('${c.case_id}', this.value)">
+          <option value="OPEN" ${c.status==='OPEN'?'selected':''}>مفتوح</option>
+          <option value="UNDER_REVIEW" ${c.status==='UNDER_REVIEW'?'selected':''}>قيد الدراسة</option>
+          <option value="CLOSED" ${c.status==='CLOSED'?'selected':''}>مغلق</option>
+        </select>
+      </td>
+    </tr>
+  `).join('');
+}
+
+window.uploadEv = async (caseId, file) => {
+  if (!file) return;
+  const b64 = await compressImage(file);
+  const res = await postApi({ action: 'upload_evidence', token, case_id: caseId, base64: b64, mime_type: 'image/jpeg', file_name: `${caseId}_${Date.now()}.jpg` });
+  if (!res.ok) return alert(res.error);
+  alert('تم رفع الصورة إلى Drive.');
+  loadCases();
+};
+
+window.setStatus = async (caseId, status) => {
+  await postApi({ action: 'update_disciplinary_status', token, case_id: caseId, status });
+  loadCases();
+};
+
+document.getElementById('refreshBtn').onclick = loadCases;
+loadCases();
+</script>
+</body>
+</html>
