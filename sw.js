@@ -1,4 +1,4 @@
-const CACHE_NAME = 'exam-suite-v4';
+const CACHE_NAME = 'exam-suite-v5';
 const ASSETS = ['./', './index.html', './display.html', './guard.html', './disciplinary.html'];
 
 self.addEventListener('install', e => {
