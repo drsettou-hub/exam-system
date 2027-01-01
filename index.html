@@ -23,6 +23,9 @@
     th { background:#0f172a; }
     .hidden { display:none !important; }
     .desk-result { margin-top:10px; padding:10px 12px; border-radius:10px; background:#0f172a; border:1px solid var(--line); font-weight:700; }
+    .err-box { background:#450a0a; border:1px solid #ef4444; color:#fecaca; padding:8px 12px; border-radius:8px; font-size:13px; font-weight:600; }
+    .pass-wrap { display:flex; gap:6px; align-items:center; }
+    .pass-wrap input { flex:1; min-width:140px; }
 
     #printSheet { display:none; background:#fff; color:#000; padding:14mm; }
     .pdf-head { text-align:center; line-height:1.5; font-weight:700; font-size:13px; margin-bottom:10px; }
@@ -53,12 +56,16 @@
 </header>
 
 <main>
-  <section id="loginCard" class="card" style="max-width:420px;margin:40px auto;">
+  <section id="loginCard" class="card" style="max-width:440px;margin:40px auto;">
     <h3 style="margin-top:0;">تسجيل الدخول</h3>
     <div class="row" style="flex-direction:column;align-items:stretch;">
       <input id="loginUser" placeholder="اسم المستخدم" autocomplete="username" />
-      <input id="loginPass" type="password" placeholder="كلمة المرور" autocomplete="current-password" />
+      <div class="pass-wrap">
+        <input id="loginPass" type="password" placeholder="كلمة المرور" autocomplete="current-password" />
+        <button type="button" class="ghost" onclick="togglePass('loginPass', this)">إظهار</button>
+      </div>
       <button id="loginBtn">دخول</button>
+      <div id="loginError" class="err-box hidden"></div>
     </div>
   </section>
 
@@ -79,7 +86,17 @@
       <label><input type="checkbox" id="shiftCheck" /> مُزاح</label>
       <span id="contextInfo" class="badge">المقياس: - | القاعة: -</span>
       <button id="startExamBtn" class="ok">بدء الامتحان وقفل المقاعد</button>
-      <button id="printBtn" class="warn">ورقة الإمضاء PDF / A4</button>
+    </div>
+
+    <div class="card row">
+      <strong>تصفية وطباعة ورقة الإمضاء PDF:</strong>
+      <label>القاعة:
+        <select id="printRoomSelect"><option value="">كل القاعات</option></select>
+      </label>
+      <label id="printGroupWrap" class="hidden">الفوج / التخصص:
+        <select id="printGroupSelect"><option value="">الكل</option></select>
+      </label>
+      <button id="printBtn" class="warn">طباعة ورقة الإمضاء PDF / A4</button>
     </div>
 
     <div id="deskPanel" class="card hidden">
@@ -94,21 +111,39 @@
     </div>
 
     <div id="adminPanel" class="card hidden">
-      <h3 style="margin-top:0;">الإدارة العامة</h3>
-      <div class="row">
+      <h3 style="margin-top:0;">الإدارة العامة والإحصائيات</h3>
+      <div id="adminStats" class="row" style="margin-bottom:12px;"></div>
+      <div class="row" style="margin-bottom:12px;">
         <input type="file" id="excelFile" accept=".xlsx,.csv" />
         <button id="importBtn">استيراد Excel</button>
-        <input id="uName" placeholder="المستخدم" /><input id="uFull" placeholder="الاسم" />
-        <input id="uPass" type="password" placeholder="كلمة المرور" />
-        <select id="uRole"><option value="desk">desk</option><option value="supervisor">supervisor</option><option value="admin">admin</option></select>
-        <input id="uBoxes" placeholder="العلب (A,B)" />
-        <button id="saveUserBtn" class="ok">حفظ الحساب</button>
       </div>
+      <div class="row" style="margin-bottom:10px;">
+        <input id="uName" placeholder="اسم المستخدم (مثال: salle1 أو guard)" />
+        <input id="uFull" placeholder="الاسم الكامل" />
+        <div class="pass-wrap">
+          <input id="uPass" type="password" placeholder="كلمة المرور" />
+          <button type="button" class="ghost" onclick="togglePass('uPass', this)">إظهار</button>
+        </div>
+        <select id="uRole">
+          <option value="desk">desk (مكتب)</option>
+          <option value="supervisor">supervisor (قاعة/حارس)</option>
+          <option value="admin">admin (مدير)</option>
+        </select>
+        <input id="uBoxes" placeholder="العلب (A,B)" style="width:120px;" />
+        <button id="saveUserBtn" class="ok">حفظ الحساب</button>
+        <button id="refreshUsersBtn" class="ghost">تحديث الحسابات</button>
+      </div>
+      <table>
+        <thead>
+          <tr><th>اسم المستخدم</th><th>الاسم الكامل</th><th>الدور</th><th>العلب</th><th>الحالة</th><th>إجراء</th></tr>
+        </thead>
+        <tbody id="usersBody"></tbody>
+      </table>
     </div>
 
     <div class="card">
       <table>
-        <thead><tr><th>م</th><th>الاسم واللقب</th><th>رقم التسجيل</th><th>القاعة</th><th>رقم المقعد</th><th>الحالة</th></tr></thead>
+        <thead><tr><th>م</th><th>الاسم واللقب</th><th>رقم التسجيل</th><th>الفوج/التخصص</th><th>القاعة</th><th>رقم المقعد</th><th>الحالة</th></tr></thead>
         <tbody id="rosterBody"></tbody>
       </table>
     </div>
@@ -150,7 +185,15 @@ const state = {
   db: JSON.parse(localStorage.getItem('db') || '{"exams":[],"students":[],"enrollments":[],"rooms":[],"boxes":[],"phone_logs":[],"seats":[]}'),
   queue: JSON.parse(localStorage.getItem('queue') || '[]'),
   selectedStudentId: '',
-  scanTimer: null
+  scanTimer: null,
+  usersList: []
+};
+
+window.togglePass = (id, btn) => {
+  const inp = document.getElementById(id);
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  btn.textContent = show ? 'إخفاء' : 'إظهار';
 };
 
 function getActiveExam() {
@@ -220,6 +263,33 @@ async function pullBootstrap() {
   if (d.ok && d.data) { state.db = d.data; saveLocal(); renderAll(); }
 }
 
+async function loadUsersList() {
+  if (!navigator.onLine || state.user?.role !== 'admin') return;
+  const res = await postApi({ action: 'list_users', token: state.token });
+  if (!res.ok) return;
+  state.usersList = res.users || [];
+  usersBody.innerHTML = state.usersList.map(u => `
+    <tr>
+      <td><b>${u.username}</b></td>
+      <td>${u.full_name || '-'}</td>
+      <td>${u.role}</td>
+      <td>${u.assigned_boxes || '-'}</td>
+      <td>${u.active ? 'مفعّل' : 'موقوف'}</td>
+      <td><button type="button" class="ghost" onclick="editUser('${u.username}')">تعديل</button></td>
+    </tr>
+  `).join('');
+}
+
+window.editUser = (username) => {
+  const u = state.usersList.find(x => x.username === username);
+  if (!u) return;
+  uName.value = u.username;
+  uFull.value = u.full_name || '';
+  uRole.value = u.role || 'desk';
+  uBoxes.value = u.assigned_boxes || '';
+  uPass.value = '';
+};
+
 function findStudent(q) {
   const s = String(q || '').trim().toLowerCase();
   if (!s) return null;
@@ -236,6 +306,44 @@ function allocateSlot(examId) {
   return null;
 }
 
+function buildRowsForActiveExam() {
+  const ex = getActiveExam();
+  if (!ex) return { ex: null, rows: [] };
+  const stMap = new Map((state.db.students||[]).map(s => [String(s.student_id), s]));
+  const seatMap = new Map((state.db.seats||[]).map(s => [`${s.exam_id}::${s.student_id}`, s]));
+  const logMap = new Map();
+  (state.db.phone_logs||[]).sort((a,b) => Number(a.client_ts||0)-Number(b.client_ts||0)).forEach(l => logMap.set(`${l.exam_id}::${l.student_id}`, l));
+
+  const rows = (state.db.enrollments||[]).filter(en => String(en.module)===String(ex.module)).map(en => {
+    const st = stMap.get(String(en.student_id)); if (!st) return null;
+    const ov = seatMap.get(`${ex.exam_id}::${st.student_id}`);
+    const log = logMap.get(`${ex.exam_id}::${st.student_id}`) || { status:'pending' };
+    const grp = String(en.sub_group_override || st.specialty || st.level_track || ex.sub_group || '').trim();
+    return { student_id:st.student_id, reg_no:st.reg_no, name:`${st.last_name} ${st.first_name}`, group:grp, room:ov?.room||ex.room||'غير محدد', seat:ov?.seat_no||'', status:log.status };
+  }).filter(Boolean);
+  return { ex, rows };
+}
+
+function updatePrintFilters(rows) {
+  const rSel = document.getElementById('printRoomSelect'), prevR = rSel.value;
+  const rooms = [...new Set(rows.map(r => r.room).filter(Boolean))];
+  rSel.innerHTML = '<option value="">كل القاعات</option>' + rooms.map(r => `<option value="${r}">${r}</option>`).join('');
+  if (prevR && rooms.includes(prevR)) rSel.value = prevR;
+
+  const chosenRoom = rSel.value;
+  const roomRows = chosenRoom ? rows.filter(r => r.room === chosenRoom) : rows;
+  const groups = [...new Set(roomRows.map(r => r.group).filter(Boolean))];
+  const gWrap = document.getElementById('printGroupWrap'), gSel = document.getElementById('printGroupSelect'), prevG = gSel.value;
+  if (groups.length > 1) {
+    gWrap.classList.remove('hidden');
+    gSel.innerHTML = '<option value="">الكل</option>' + groups.map(g => `<option value="${g}">${g}</option>`).join('');
+    if (prevG && groups.includes(prevG)) gSel.value = prevG;
+  } else {
+    gWrap.classList.add('hidden');
+    gSel.innerHTML = '<option value="">الكل</option>';
+  }
+}
+
 function renderAll() {
   if (!state.user) return;
   loginCard.classList.add('hidden'); appView.classList.remove('hidden'); logoutBtn.classList.remove('hidden');
@@ -244,26 +352,39 @@ function renderAll() {
   deskPanel.classList.toggle('hidden', !['desk','supervisor','admin'].includes(state.user.role));
   adminPanel.classList.toggle('hidden', state.user.role !== 'admin');
 
-  const ex = getActiveExam();
+  const { ex, rows } = buildRowsForActiveExam();
   contextInfo.textContent = ex ? `المقياس: ${ex.module} | القاعة: ${ex.room}` : 'المقياس: - | القاعة: -';
   if (ex) shiftCheck.checked = String(ex.shifted).toLowerCase() === 'true';
 
-  const stMap = new Map((state.db.students||[]).map(s => [String(s.student_id), s]));
-  const seatMap = new Map((state.db.seats||[]).map(s => [`${s.exam_id}::${s.student_id}`, s]));
-  const logMap = new Map();
-  (state.db.phone_logs||[]).sort((a,b) => Number(a.client_ts||0)-Number(b.client_ts||0)).forEach(l => logMap.set(`${l.exam_id}::${l.student_id}`, l));
+  updatePrintFilters(rows);
 
-  const enrolled = ex ? (state.db.enrollments||[]).filter(en => String(en.module)===String(ex.module)) : [];
+  if (state.user.role === 'admin' && ex) {
+    const total = rows.length;
+    let deposited = 0, noPhone = 0, returned = 0, pending = 0;
+    rows.forEach(r => {
+      if (r.status === 'deposited') deposited++;
+      else if (r.status === 'no_phone') noPhone++;
+      else if (r.status === 'returned') returned++;
+      else pending++;
+    });
+    const compliance = total ? Math.round(((deposited + noPhone + returned) / total) * 100) : 0;
+    adminStats.innerHTML = `
+      <span class="badge">المسجلون: ${total}</span>
+      <span class="badge online">أودعوا: ${deposited}</span>
+      <span class="badge">بدون هاتف: ${noPhone}</span>
+      <span class="badge">مسترجع: ${returned}</span>
+      <span class="badge offline">في الانتظار: ${pending}</span>
+      <span class="badge">الالتزام: ${compliance}%</span>
+    `;
+  }
+
   const label = { deposited:'سلّم هاتفاً', returned:'مسترجع', no_phone:'بدون هاتف', checked_in:'حاضر', absent:'غائب', pending:'لم يُتحقق' };
-  rosterBody.innerHTML = enrolled.map((en, i) => {
-    const st = stMap.get(String(en.student_id)); if (!st) return '';
-    const ov = seatMap.get(`${ex.exam_id}::${st.student_id}`);
-    const log = logMap.get(`${ex.exam_id}::${st.student_id}`) || { status:'pending' };
-    return `<tr onclick="state.selectedStudentId='${st.student_id}';renderAll();" style="cursor:pointer;${state.selectedStudentId===st.student_id?'background:#1e3a8a':''}">
-      <td>${i+1}</td><td>${st.last_name} ${st.first_name}</td><td>${st.reg_no}</td><td>${ov?.room||ex.room}</td>
-      <td><b>${ov?.seat_no||'-'}</b></td><td>${label[log.status]||'لم يُتحقق'}</td>
-    </tr>`;
-  }).join('');
+  rosterBody.innerHTML = rows.map((r, i) => `
+    <tr onclick="state.selectedStudentId='${r.student_id}';renderAll();" style="cursor:pointer;${state.selectedStudentId===r.student_id?'background:#1e3a8a':''}">
+      <td>${i+1}</td><td>${r.name}</td><td>${r.reg_no}</td><td>${r.group||'-'}</td><td>${r.room}</td>
+      <td><b>${r.seat||'-'}</b></td><td>${label[r.status]||'لم يُتحقق'}</td>
+    </tr>
+  `).join('');
 }
 
 function handleDeskScan(isReturnOnly = false, isNoPhone = false) {
@@ -284,14 +405,10 @@ function handleDeskScan(isReturnOnly = false, isNoPhone = false) {
   const ex = getActiveExam();
   if (!ex) return alert('لا يوجد امتحان مطابق للفترة والخانة.');
   const isEnrolled = (state.db.enrollments||[]).some(en => String(en.module)===String(ex.module) && String(en.student_id)===String(st.student_id));
-  if (!isEnrolled) {
-    deskFeedback.innerHTML = `⚠️ تنبيه: الطالب ${st.last_name} ${st.first_name} غير مسجّل في ${ex.module}.`;
-    return;
-  }
+  if (!isEnrolled) { deskFeedback.innerHTML = `⚠️ الطالب ${st.last_name} ${st.first_name} غير مسجّل في ${ex.module}.`; return; }
 
   const seat = ensureSeat(ex, st.student_id, false);
-  let slot = '';
-  let status = 'no_phone';
+  let slot = '', status = 'no_phone';
   if (!isNoPhone) {
     slot = allocateSlot(ex.exam_id);
     if (!slot) return alert('لا توجد فتحة شاغرة.');
@@ -308,38 +425,29 @@ function handleDeskScan(isReturnOnly = false, isNoPhone = false) {
 depositBtn.onclick = () => handleDeskScan(false, false);
 returnBtn.onclick = () => handleDeskScan(true, false);
 noPhoneBtn.onclick = () => handleDeskScan(false, true);
-
 rfidInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); handleDeskScan(false, false); } });
-rfidInput.addEventListener('input', () => {
-  clearTimeout(state.scanTimer);
-  if (findStudent(rfidInput.value)) state.scanTimer = setTimeout(() => handleDeskScan(false, false), 120);
-});
+rfidInput.addEventListener('input', () => { clearTimeout(state.scanTimer); if (findStudent(rfidInput.value)) state.scanTimer = setTimeout(() => handleDeskScan(false, false), 120); });
 
 startExamBtn.onclick = async () => {
   const ex = getActiveExam(); if (!ex) return;
-  ex.status = 'STARTED';
-  ex.shifted = shiftCheck.checked;
+  ex.status = 'STARTED'; ex.shifted = shiftCheck.checked;
   (state.db.enrollments||[]).filter(en => String(en.module)===String(ex.module)).forEach(en => ensureSeat(ex, en.student_id, false));
   saveLocal(); renderAll();
+  await syncNow();
   if (navigator.onLine) await postApi({ action:'set_exam_status', token:state.token, exam_id:ex.exam_id, status:'STARTED' });
 };
 
-printBtn.onclick = () => {
-  const ex = getActiveExam(); if (!ex) return;
-  const stMap = new Map((state.db.students||[]).map(s => [String(s.student_id), s]));
-  const seatMap = new Map((state.db.seats||[]).map(s => [`${s.exam_id}::${s.student_id}`, s]));
-  const rows = (state.db.enrollments||[]).filter(en => String(en.module)===String(ex.module)).map(en => {
-    const st = stMap.get(String(en.student_id)); if (!st) return null;
-    const ov = seatMap.get(`${ex.exam_id}::${st.student_id}`);
-    return { name:`${st.last_name} ${st.first_name}`, seat:ov?.seat_no||'-' };
-  }).filter(Boolean);
-
-  pRoom.textContent = ex.room || '-';
-  pCount.textContent = rows.length;
-  pModule.textContent = ex.module || '-';
+printBtn.onclick = async () => {
+  if (navigator.onLine && state.queue.length) await syncNow();
+  const { ex, rows } = buildRowsForActiveExam(); if (!ex) return;
+  const rVal = printRoomSelect.value, gVal = printGroupSelect.value;
+  const filtered = rows.filter(r => (!rVal || r.room === rVal) && (!gVal || r.group === gVal));
+  pRoom.textContent = rVal || ex.room || 'متعددة';
+  pCount.textContent = filtered.length;
+  pModule.textContent = `${ex.module}${gVal ? ' — ' + gVal : ''}`;
   pShift.textContent = shiftCheck.checked ? '[مُزاح]' : '';
   pLecturer.textContent = ex.lecturer || '-';
-  pBody.innerHTML = rows.map((r, i) => `<tr><td>${i+1}</td><td>${r.name}</td><td>${r.seat}</td><td></td></tr>`).join('');
+  pBody.innerHTML = filtered.map((r, i) => `<tr><td>${i+1}</td><td>${r.name}</td><td>${r.seat || '-'}</td><td></td></tr>`).join('');
   window.print();
 };
 
@@ -358,24 +466,40 @@ saveUserBtn.onclick = async () => {
     username:uName.value.trim(), full_name:uFull.value.trim(), password:uPass.value, role:uRole.value, assigned_boxes:uBoxes.value.trim(), active:true
   }});
   if (!res.ok) return alert(res.error);
-  uPass.value = ''; alert('تم حفظ الحساب.');
+  uPass.value = '';
+  alert('تم حفظ الحساب بنجاح.');
+  loadUsersList();
 };
+refreshUsersBtn.onclick = loadUsersList;
 
 loginBtn.onclick = async () => {
-  const res = await postApi({ action:'login', username:loginUser.value.trim(), password_hash:await sha256(loginPass.value) });
-  if (!res.ok) return alert('بيانات الدخول غير صحيحة');
-  state.token = res.token; state.user = res.user;
-  localStorage.setItem('token', state.token); localStorage.setItem('user', JSON.stringify(state.user));
-  await pullBootstrap(); renderAll();
+  loginError.classList.add('hidden');
+  try {
+    const res = await postApi({ action:'login', username:loginUser.value.trim(), password_hash:await sha256(loginPass.value) });
+    if (!res.ok) {
+      loginError.textContent = 'خطأ: اسم المستخدم أو كلمة المرور غير صحيحة.';
+      loginError.classList.remove('hidden');
+      return;
+    }
+    state.token = res.token; state.user = res.user;
+    localStorage.setItem('token', state.token); localStorage.setItem('user', JSON.stringify(state.user));
+    await pullBootstrap();
+    renderAll();
+    if (state.user.role === 'admin') loadUsersList();
+  } catch (e) {
+    loginError.textContent = 'تعذّر الاتصال بالخادم. تحقق من الإنترنت أو رابط النشر.';
+    loginError.classList.remove('hidden');
+  }
 };
+
 logoutBtn.onclick = () => { localStorage.removeItem('token'); localStorage.removeItem('user'); location.reload(); };
 syncBtn.onclick = syncNow;
-['periodSelect','slotSelect'].forEach(id => document.getElementById(id).onchange = renderAll);
+['periodSelect','slotSelect','printRoomSelect','printGroupSelect'].forEach(id => document.getElementById(id).onchange = renderAll);
 shiftCheck.onchange = () => { const ex = getActiveExam(); if (ex) { ex.shifted = shiftCheck.checked; saveLocal(); } };
 window.addEventListener('online', () => { saveLocal(); syncNow(); });
 window.addEventListener('offline', saveLocal);
 saveLocal();
-if (state.user) { renderAll(); pullBootstrap(); syncNow(); }
+if (state.user) { renderAll(); pullBootstrap(); syncNow(); if (state.user.role === 'admin') loadUsersList(); }
 </script>
 </body>
 </html>

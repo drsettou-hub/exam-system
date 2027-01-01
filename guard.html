@@ -11,40 +11,75 @@
     .card { background:#1e293b; border:1px solid #334155; border-radius:12px; padding:16px; margin-bottom:12px; }
     input, select, button { padding:8px 10px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; }
     button { background:#0284c7; border:none; font-weight:700; cursor:pointer; }
-    button.ok { background:#16a34a; } button.err { background:#dc2626; } button.warn { background:#d97706; }
+    button.ok { background:#16a34a; } button.err { background:#dc2626; } button.warn { background:#d97706; } button.ghost { background:#334155; }
     table { width:100%; border-collapse:collapse; margin-top:10px; font-size:13px; }
     th, td { border:1px solid #334155; padding:8px; text-align:right; }
     th { background:#0f172a; }
     .badge { padding:5px 12px; border-radius:999px; background:#0f172a; border:1px solid #38bdf8; color:#38bdf8; font-weight:700; }
+    .hidden { display:none !important; }
+    .err-box { background:#450a0a; border:1px solid #ef4444; color:#fecaca; padding:8px 12px; border-radius:8px; font-size:13px; font-weight:600; }
+    .pass-wrap { display:flex; gap:6px; align-items:center; }
+    .pass-wrap input { flex:1; }
   </style>
 </head>
 <body>
 <header>
   <strong>واجهة الحارس والمراقب</strong>
-  <a href="./index.html" style="color:#38bdf8;">العودة للنظام</a>
+  <div style="display:flex;gap:10px;align-items:center;">
+    <a href="./index.html" style="color:#38bdf8;">العودة للنظام</a>
+    <button id="gLogoutBtn" class="err hidden">خروج</button>
+  </div>
 </header>
 <main>
-  <div class="card" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">
-    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
-      <select id="examSel"></select>
-      <button id="filterUncheckedBtn" class="warn">عرض غير المتحقق منهم فقط</button>
+  <section id="gLoginCard" class="card" style="max-width:420px;margin:30px auto;">
+    <h3 style="margin-top:0;">دخول الحارس / القاعة المشتركة</h3>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <input id="gUser" placeholder="اسم الحساب (مثال: guard أو salle1)" autocomplete="username" />
+      <div class="pass-wrap">
+        <input id="gPass" type="password" placeholder="كلمة المرور" autocomplete="current-password" />
+        <button type="button" class="ghost" onclick="togglePass('gPass', this)">إظهار</button>
+      </div>
+      <button id="gLoginBtn" class="ok">دخول</button>
+      <div id="gLoginErr" class="err-box hidden"></div>
     </div>
-    <span id="counterBadge" class="badge">الحضور: 0 / 0</span>
-  </div>
-  <div class="card">
-    <table>
-      <thead><tr><th>المقعد</th><th>الطالب</th><th>الحضور</th><th>مخالفة</th><th>ملاحظة</th><th>إحالة</th><th>رفع صورة غش</th><th>حفظ</th></tr></thead>
-      <tbody id="body"></tbody>
-    </table>
-  </div>
+  </section>
+
+  <section id="gApp" class="hidden">
+    <div class="card" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+        <select id="examSel"></select>
+        <select id="roomFilter"><option value="">كل القاعات</option></select>
+        <button id="filterUncheckedBtn" class="warn">عرض غير المتحقق منهم فقط</button>
+      </div>
+      <span id="counterBadge" class="badge">الحضور: 0 / 0</span>
+    </div>
+    <div class="card">
+      <table>
+        <thead><tr><th>المقعد</th><th>الطالب</th><th>الحضور</th><th>مخالفة</th><th>ملاحظة</th><th>إحالة</th><th>رفع صورة غش</th><th>حفظ</th></tr></thead>
+        <tbody id="body"></tbody>
+      </table>
+    </div>
+  </section>
 </main>
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbx-dmtzEZ9N6jEgFagxunC3yFfWCixlVpMEvjSUoakpMWIa2redRfxd_Gj8Sm9Cde-XUQ/exec';
-const token = localStorage.getItem('token') || '';
-const db = JSON.parse(localStorage.getItem('db') || '{"exams":[],"students":[],"enrollments":[],"seats":[]}');
+let token = localStorage.getItem('token') || '';
+let db = JSON.parse(localStorage.getItem('db') || '{"exams":[],"students":[],"enrollments":[],"seats":[]}');
 const queue = JSON.parse(localStorage.getItem('queue') || '[]');
 let onlyUnchecked = false;
 const attendanceState = new Map();
+
+window.togglePass = (id, btn) => {
+  const inp = document.getElementById(id);
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  btn.textContent = show ? 'إخفاء' : 'إظهار';
+};
+
+async function sha256(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
 
 function compressImage(file) {
   return new Promise(resolve => {
@@ -61,7 +96,17 @@ function compressImage(file) {
   });
 }
 
-function init() {
+async function pullBootstrap() {
+  if (!navigator.onLine || !token) return;
+  const r = await fetch(`${API_URL}?action=bootstrap&token=${encodeURIComponent(token)}`);
+  const d = await r.json();
+  if (d.ok && d.data) { db = d.data; localStorage.setItem('db', JSON.stringify(db)); }
+}
+
+function showApp() {
+  gLoginCard.classList.add('hidden');
+  gApp.classList.remove('hidden');
+  gLogoutBtn.classList.remove('hidden');
   examSel.innerHTML = (db.exams||[]).map(e => `<option value="${e.exam_id}">${e.module} (${e.room})</option>`).join('');
   render();
 }
@@ -73,15 +118,24 @@ function updateCounter(total) {
 }
 
 function render() {
-  const examId = examSel.value, ex = (db.exams||[]).find(e => e.exam_id === examId); if (!ex) return;
+  const examId = examSel.value, ex = (db.exams||[]).find(e => String(e.exam_id) === String(examId)); if (!ex) return;
   const stMap = new Map((db.students||[]).map(s => [String(s.student_id), s]));
-  const seatMap = new Map((db.seats||[]).filter(s => s.exam_id === examId).map(s => [String(s.student_id), s.seat_no]));
-  let rows = (db.enrollments||[]).filter(en => en.module === ex.module).map(en => {
+  const seatMap = new Map((db.seats||[]).filter(s => String(s.exam_id) === String(examId)).map(s => [String(s.student_id), s]));
+
+  let rows = (db.enrollments||[]).filter(en => String(en.module) === String(ex.module)).map(en => {
     const st = stMap.get(String(en.student_id)); if (!st) return null;
-    return { sid:st.student_id, name:`${st.last_name} ${st.first_name}`, seat:seatMap.get(String(st.student_id))||'-' };
+    const ov = seatMap.get(String(st.student_id));
+    return { sid:st.student_id, name:`${st.last_name} ${st.first_name}`, seat:ov?.seat_no||'-', room:ov?.room||ex.room||'-' };
   }).filter(Boolean);
 
-  updateCounter(rows.length);
+  const prevR = roomFilter.value;
+  const rooms = [...new Set(rows.map(r => r.room).filter(Boolean))];
+  roomFilter.innerHTML = '<option value="">كل القاعات</option>' + rooms.map(r => `<option value="${r}">${r}</option>`).join('');
+  if (prevR && rooms.includes(prevR)) roomFilter.value = prevR;
+
+  if (roomFilter.value) rows = rows.filter(r => r.room === roomFilter.value);
+  const total = rows.length;
+  updateCounter(total);
   if (onlyUnchecked) rows = rows.filter(r => !attendanceState.has(r.sid));
 
   body.innerHTML = rows.map((r, i) => {
@@ -90,7 +144,7 @@ function render() {
     const btnCls = st === 'present' ? 'ok' : (st === 'absent' ? 'err' : '');
     return `<tr>
       <td><b>${r.seat}</b></td><td>${r.name}</td>
-      <td><button class="${btnCls}" onclick="togglePresent('${r.sid}', ${rows.length})">${btnTxt}</button></td>
+      <td><button class="${btnCls}" onclick="togglePresent('${r.sid}')">${btnTxt}</button></td>
       <td><select id="cat_${i}"><option value="">لا يوجد</option><option value="غش">غش</option><option value="محاولة غش">محاولة غش</option><option value="عدم احترام حارس">عدم احترام حارس</option><option value="هاتف مضبوط">هاتف مضبوط</option></select></td>
       <td><input id="txt_${i}" placeholder="ملاحظة" /></td>
       <td><input type="checkbox" id="ref_${i}" /></td>
@@ -100,13 +154,12 @@ function render() {
   }).join('');
 }
 
-window.togglePresent = (sid, total) => {
+window.togglePresent = (sid) => {
   const cur = attendanceState.get(sid);
   if (!cur) attendanceState.set(sid, 'present');
   else if (cur === 'present') attendanceState.set(sid, 'absent');
   else attendanceState.delete(sid);
   render();
-  updateCounter(total);
 };
 
 window.uploadGuardEvidence = async (sid, i, file) => {
@@ -145,9 +198,35 @@ window.saveRow = async (i, sid) => {
   alert('تم الحفظ.');
 };
 
+gLoginBtn.onclick = async () => {
+  gLoginErr.classList.add('hidden');
+  try {
+    const res = await fetch(API_URL, {
+      method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({ action:'login', username:gUser.value.trim(), password_hash:await sha256(gPass.value) })
+    }).then(r => r.json());
+    if (!res.ok) {
+      gLoginErr.textContent = 'خطأ: اسم الحساب أو كلمة المرور غير صحيحة.';
+      gLoginErr.classList.remove('hidden');
+      return;
+    }
+    token = res.token;
+    localStorage.setItem('token', token);
+    localStorage.setItem('user', JSON.stringify(res.user));
+    await pullBootstrap();
+    showApp();
+  } catch (e) {
+    gLoginErr.textContent = 'تعذّر الاتصال بالخادم.';
+    gLoginErr.classList.remove('hidden');
+  }
+};
+
+gLogoutBtn.onclick = () => { localStorage.removeItem('token'); localStorage.removeItem('user'); location.reload(); };
 filterUncheckedBtn.onclick = () => { onlyUnchecked = !onlyUnchecked; filterUncheckedBtn.textContent = onlyUnchecked ? 'عرض الكل' : 'عرض غير المتحقق منهم فقط'; render(); };
 examSel.onchange = () => { attendanceState.clear(); render(); };
-init();
+roomFilter.onchange = render;
+
+if (token) { pullBootstrap().then(showApp); }
 </script>
 </body>
 </html>
