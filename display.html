@@ -6,20 +6,33 @@
   <title>شاشة العرض العامة</title>
   <style>
     body { margin:0; background:#020617; color:#f8fafc; font-family:system-ui,Tahoma,sans-serif; }
-    header { display:flex; justify-content:space-between; align-items:center; padding:14px 24px; background:#0f172a; border-bottom:1px solid #334155; }
+    header { display:flex; justify-content:space-between; align-items:center; gap:14px; padding:12px 24px; background:#0f172a; border-bottom:1px solid #334155; flex-wrap:wrap; }
+    .brand { display:flex; align-items:center; gap:12px; }
+    .brand img { height:56px; width:auto; object-fit:contain; border-radius:6px; background:#fff; padding:3px; }
+    .brand-title { line-height:1.35; font-size:14px; font-weight:700; }
     .bar { height:5px; background:#38bdf8; width:0; transition:width .2s linear; }
-    main { padding:24px; max-width:1400px; margin:auto; }
+    main { padding:22px; max-width:1400px; margin:auto; }
     .card { background:#1e293b; border:1px solid #334155; border-radius:14px; padding:20px; }
-    table { width:100%; border-collapse:collapse; margin-top:12px; font-size:16px; }
-    th, td { border:1px solid #334155; padding:10px; text-align:right; }
+    table { width:100%; border-collapse:collapse; margin-top:12px; font-size:17px; }
+    th, td { border:1px solid #334155; padding:11px; text-align:right; }
     th { background:#0f172a; color:#38bdf8; }
-    button { padding:8px 14px; border-radius:8px; border:none; background:#0284c7; color:#fff; font-weight:700; cursor:pointer; }
+    .seat-cell { font-weight:800; color:#38bdf8; }
+    .alert-desk { color:#fbbf24; font-weight:700; }
+    button, input { padding:8px 14px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; font-weight:700; cursor:pointer; }
   </style>
 </head>
 <body>
 <header>
-  <div><strong id="title">شاشة العرض العامة للامتحانات</strong> <span id="clock" style="color:#94a3b8;margin-right:12px;"></span></div>
+  <div class="brand">
+    <img src="./logo_univ.png" alt="شعار جامعة ورقلة" onerror="this.style.display='none'" />
+    <div class="brand-title">
+      جامعة قاصدي مرباح ورقلة<br />
+      معهد التكنولوجيا — شاشة الامتحانات
+    </div>
+    <img src="./logo_inst.png" alt="شعار معهد التكنولوجيا" onerror="this.style.display='none'" />
+  </div>
   <div>
+    <span id="clock" style="color:#94a3b8;margin-left:10px;"></span>
     <input type="date" id="dateInput" />
     <button id="fsBtn">ملء الشاشة</button>
   </div>
@@ -28,7 +41,7 @@
 <main><div id="board" class="card">جاري التحميل...</div></main>
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbx-dmtzEZ9N6jEgFagxunC3yFfWCixlVpMEvjSUoakpMWIa2redRfxd_Gj8Sm9Cde-XUQ/exec';
-const CYCLE_MS = 8000;
+const CYCLE_MS = 20000;
 let boards = [], idx = 0, elapsed = 0;
 const qDate = new URLSearchParams(location.search).get('date') || new Date().toISOString().slice(0,10);
 document.getElementById('dateInput').value = qDate;
@@ -36,14 +49,21 @@ document.getElementById('dateInput').value = qDate;
 function renderBoard() {
   if (!boards.length) { document.getElementById('board').innerHTML = '<h2>لا توجد امتحانات معروضة لهذا التاريخ</h2>'; return; }
   const b = boards[idx % boards.length];
+  const shiftTag = b.shifted ? ' — [مُزاح]' : '';
   document.getElementById('board').innerHTML = `
     <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;">
-      <h2 style="margin:0;">${b.module} — القاعة: ${b.room}</h2>
-      <span>${b.date} | ${b.time_slot} | شريحة ${idx+1}/${boards.length}</span>
+      <h2 style="margin:0;">${b.module} — القاعة: ${b.room}${shiftTag}</h2>
+      <span>${b.date} | ${b.time_slot || ''} | شريحة ${idx+1}/${boards.length}</span>
     </div>
     <table>
-      <thead><tr><th>رقم التسجيل</th><th>الاسم واللقب</th><th>المقعد</th><th>العلبة</th><th>الحالة</th></tr></thead>
-      <tbody>${(b.rows||[]).map(r => `<tr><td>${r.reg_no}</td><td>${r.full_name}</td><td>${r.seat_no||'-'}</td><td>${r.box_slot||'-'}</td><td>${r.status}</td></tr>`).join('')}</tbody>
+      <thead><tr><th>رقم التسجيل</th><th>الاسم واللقب</th><th>رقم المقعد</th><th>ملاحظة</th></tr></thead>
+      <tbody>${(b.rows||[]).map(r => `
+        <tr>
+          <td>${r.reg_no}</td>
+          <td>${r.full_name}</td>
+          <td class="seat-cell">${r.seat_no || '-'}</td>
+          <td class="${r.desk_notice ? 'alert-desk' : ''}">${r.desk_notice || 'مؤكّد'}</td>
+        </tr>`).join('')}</tbody>
     </table>
   `;
 }

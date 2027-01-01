@@ -48,8 +48,7 @@ function compressImage(file) {
       const canvas = document.createElement('canvas');
       canvas.width = img.width * scale; canvas.height = img.height * scale;
       canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
-      resolve(dataUrl.split(',')[1]);
+      resolve(canvas.toDataURL('image/jpeg', 0.75).split(',')[1]);
     };
     reader.readAsDataURL(file);
   });
@@ -58,7 +57,7 @@ function compressImage(file) {
 async function loadCases() {
   const res = await postApi({ action: 'list_disciplinary', token });
   if (!res.ok) return alert(res.error);
-  document.getElementById('body').innerHTML = (res.cases || []).map(c => `
+  body.innerHTML = (res.cases || []).map(c => `
     <tr>
       <td>${c.case_id}</td>
       <td>${c.full_name || c.student_id} (${c.reg_no||''})</td>
@@ -91,7 +90,7 @@ window.setStatus = async (caseId, status) => {
   loadCases();
 };
 
-document.getElementById('refreshBtn').onclick = loadCases;
+refreshBtn.onclick = loadCases;
 loadCases();
 </script>
 </body>

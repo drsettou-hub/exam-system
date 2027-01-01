@@ -6,30 +6,22 @@
   <title>نظام إدارة الامتحانات — معهد التكنولوجيا</title>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
-    :root { --bg:#0f172a; --card:#1e293b; --txt:#f8fafc; --muted:#94a3b8; --acc:#38bdf8; --ok:#22c55e; --warn:#f59e0b; --err:#ef4444; --line:#334155; }
+    :root { --bg:#0f172a; --card:#1e293b; --txt:#f8fafc; --acc:#38bdf8; --ok:#22c55e; --warn:#f59e0b; --err:#ef4444; --line:#334155; }
     * { box-sizing:border-box; font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif; }
     body { margin:0; background:var(--bg); color:var(--txt); }
     header { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; padding:12px 18px; background:#020617; border-bottom:1px solid var(--line); }
     .badge { padding:4px 10px; border-radius:999px; font-size:12px; background:#1e293b; border:1px solid #475569; color:#fff; text-decoration:none; }
-    .online { color:var(--ok); border-color:var(--ok); }
-    .offline { color:var(--warn); border-color:var(--warn); }
+    .online { color:var(--ok); border-color:var(--ok); } .offline { color:var(--warn); border-color:var(--warn); }
     main { max-width:1360px; margin:16px auto; padding:0 14px; }
     .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
     .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
     input, select, button { padding:9px 12px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:var(--txt); font-size:13px; }
     button { cursor:pointer; background:#0284c7; border:none; font-weight:600; }
     button.ok { background:#16a34a; } button.warn { background:#d97706; } button.err { background:#dc2626; } button.ghost { background:#334155; }
-    .mode-pill { border:1px solid #475569; background:#0f172a; color:var(--muted); }
-    .mode-pill.active { background:#0284c7; color:#fff; border-color:var(--acc); }
     table { width:100%; border-collapse:collapse; margin-top:10px; font-size:13px; }
     th, td { border:1px solid var(--line); padding:8px; text-align:right; }
     th { background:#0f172a; }
-    .kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px,1fr)); gap:10px; }
-    .kpi { background:#0f172a; border:1px solid var(--line); border-radius:10px; padding:12px; }
-    .kpi b { font-size:22px; display:block; color:var(--acc); margin-top:4px; }
     .hidden { display:none !important; }
-    .tag-debt { background:#7c2d12; color:#fed7aa; padding:2px 6px; border-radius:6px; font-size:11px; }
-    .split-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(360px,1fr)); gap:12px; margin-top:12px; }
     .desk-result { margin-top:10px; padding:10px 12px; border-radius:10px; background:#0f172a; border:1px solid var(--line); font-weight:700; }
 
     #printSheet { display:none; background:#fff; color:#000; padding:14mm; }
@@ -53,7 +45,7 @@
   </div>
   <div class="row">
     <a href="./display.html" target="_blank" class="badge">شاشة العرض</a>
-    <a href="./guard.html" class="badge">واجهة الحارس</a>
+    <a href="./guard.html" target="_blank" class="badge">واجهة الحارس</a>
     <a href="./disciplinary.html" id="discLink" class="badge hidden">المجلس التأديبي</a>
     <button id="syncBtn" class="ok">مزامنة الآن</button>
     <button id="logoutBtn" class="err hidden">خروج</button>
@@ -72,70 +64,51 @@
 
   <section id="appView" class="hidden">
     <div class="card row">
-      <label>الامتحان: <select id="examSelect"><option value="ALL">كل الامتحانات</option></select></label>
-      <label>التخصص: <select id="specialtySelect"><option value="">الكل</option></select></label>
-      <label>المستوى: <select id="levelSelect"><option value="">الكل</option></select></label>
-      <label>القاعة: <select id="roomSelect"><option value="">كل القاعات</option></select></label>
-      <label>الفوج: <select id="groupSelect"><option value="">الكل</option></select></label>
-      <button id="printBtn" class="warn">طباعة PDF / A4</button>
-    </div>
-
-    <div class="card">
-      <h3 style="margin-top:0;">الإحصائيات الحية</h3>
-      <div id="kpiGrid" class="kpis"></div>
-      <div class="split-grid">
-        <div><h4>حسب القاعة</h4><table><thead><tr><th>القاعة</th><th>المسجلون</th><th>سلّم</th><th>بدون هاتف</th><th>غائب</th><th>لم يُتحقق</th><th>مسترجع</th><th>الالتزام</th></tr></thead><tbody id="statsByRoomBody"></tbody></table></div>
-        <div><h4>حسب الفوج</h4><table><thead><tr><th>الفوج</th><th>المسجلون</th><th>سلّم</th><th>بدون هاتف</th><th>غائب</th><th>لم يُتحقق</th><th>مسترجع</th><th>الالتزام</th></tr></thead><tbody id="statsByGroupBody"></tbody></table></div>
-      </div>
+      <label>الفترة:
+        <select id="periodSelect">
+          <option value="morning">صباحية</option>
+          <option value="evening">مسائية</option>
+        </select>
+      </label>
+      <label>الامتحان:
+        <select id="slotSelect">
+          <option value="1">الامتحان الأول</option>
+          <option value="2">الامتحان الثاني</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="shiftCheck" /> مُزاح</label>
+      <span id="contextInfo" class="badge">المقياس: - | القاعة: -</span>
+      <button id="startExamBtn" class="ok">بدء الامتحان وقفل المقاعد</button>
+      <button id="printBtn" class="warn">ورقة الإمضاء PDF / A4</button>
     </div>
 
     <div id="deskPanel" class="card hidden">
-      <div class="row" style="justify-content:space-between;">
-        <h3 style="margin:0;">مكتب حفظ الهواتف (توجيه مشترك + استرجاع من أي عون)</h3>
-        <span id="deskBoxesBadge" class="badge">العلب المسندة: الكل</span>
+      <h3 style="margin-top:0;">مكتب الهواتف (سريع — بدون اختيار امتحان عند المسح)</h3>
+      <div class="row">
+        <input id="rfidInput" placeholder="امسح RFID أو اكتب رقم التسجيل" style="min-width:280px;" autofocus />
+        <button id="depositBtn" class="ok">إيداع هاتف + مقعد</button>
+        <button id="returnBtn" class="warn">استرجاع هاتف (أي عون)</button>
+        <button id="noPhoneBtn" class="ghost">حاضر - بدون هاتف</button>
       </div>
-      <div class="row" style="margin-top:10px;">
-        <button type="button" id="modeAutoDeposit" class="mode-pill active">إيداع تلقائي بالبطاقة</button>
-        <button type="button" id="modeAutoReturn" class="mode-pill">استرجاع تلقائي بالبطاقة</button>
-        <button type="button" id="modeManual" class="mode-pill">يدوي</button>
-        <select id="roomPoolSelect"><option value="">توجيه القاعة: تلقائي/مشترك</option></select>
-      </div>
-      <div class="row" style="margin-top:10px;">
-        <input id="rfidInput" placeholder="امسح RFID أو اكتب رقم التسجيل / الاسم" style="min-width:300px;" autofocus />
-        <input id="manualReason" placeholder="ملاحظة / سبب" />
-        <button id="depositBtn" class="ok">تسليم هاتف (قرعة مقعد جديدة)</button>
-        <button id="returnBtn" class="warn">استرجاع هاتف</button>
-        <button id="undoBtn" class="ghost">تراجع</button>
-      </div>
-      <div id="deskFeedback" class="desk-result">جاهز — عند الاسترجاع يُبحث عن آخر إيداع نشط للطالب مهما كان العون أو العلبة.</div>
+      <div id="deskFeedback" class="desk-result">جاهز.</div>
     </div>
 
     <div id="adminPanel" class="card hidden">
       <h3 style="margin-top:0;">الإدارة العامة</h3>
       <div class="row">
         <input type="file" id="excelFile" accept=".xlsx,.csv" />
-        <button id="importBtn">استيراد وكشف التعارضات</button>
-        <button id="exportCsvBtn" class="ok">تصدير CSV</button>
-        <input id="newRoomInput" placeholder="تحديث قاعة الامتحان" />
-        <button id="updateRoomBtn">حفظ القاعة</button>
-      </div>
-      <div id="conflictBox" style="margin-top:8px;color:#fca5a5;"></div>
-      <hr style="border-color:var(--line);margin:14px 0;" />
-      <div class="row">
-        <input id="uName" placeholder="المستخدم" />
-        <input id="uFull" placeholder="الاسم الكامل" />
+        <button id="importBtn">استيراد Excel</button>
+        <input id="uName" placeholder="المستخدم" /><input id="uFull" placeholder="الاسم" />
         <input id="uPass" type="password" placeholder="كلمة المرور" />
         <select id="uRole"><option value="desk">desk</option><option value="supervisor">supervisor</option><option value="admin">admin</option></select>
-        <input id="uBoxes" placeholder="العلب (مثال: A,B)" />
+        <input id="uBoxes" placeholder="العلب (A,B)" />
         <button id="saveUserBtn" class="ok">حفظ الحساب</button>
       </div>
-      <table><thead><tr><th>المستخدم</th><th>الاسم</th><th>الدور</th><th>العلب</th><th>الحالة</th></tr></thead><tbody id="usersBody"></tbody></table>
     </div>
 
     <div class="card">
-      <h3 style="margin-top:0;">الطلبة والمقاعد (قرعة مستقلة لكل إيداع/امتحان)</h3>
       <table>
-        <thead><tr><th>م</th><th>المقعد</th><th>رقم التسجيل</th><th>الاسم واللقب</th><th>التخصص / المستوى</th><th>الفوج / دين</th><th>القاعة</th><th>العلبة</th><th>الحالة</th></tr></thead>
+        <thead><tr><th>م</th><th>الاسم واللقب</th><th>رقم التسجيل</th><th>القاعة</th><th>رقم المقعد</th><th>الحالة</th></tr></thead>
         <tbody id="rosterBody"></tbody>
       </table>
     </div>
@@ -153,7 +126,7 @@
       <tr>
         <td><b>القاعة:</b> <span id="pRoom"></span></td>
         <td><b>عدد الطلبة:</b> <span id="pCount"></span></td>
-        <td><b>المقياس:</b> <span id="pModule"></span></td>
+        <td><b>المقياس:</b> <span id="pModule"></span> <span id="pShift"></span></td>
         <td><b>مسؤول المقياس:</b> <span id="pLecturer"></span></td>
       </tr>
     </tbody>
@@ -171,18 +144,21 @@
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbx-dmtzEZ9N6jEgFagxunC3yFfWCixlVpMEvjSUoakpMWIa2redRfxd_Gj8Sm9Cde-XUQ/exec';
 const DEVICE_ID = localStorage.getItem('dev_id') || (localStorage.setItem('dev_id', 'dev-' + Math.random().toString(36).slice(2,9)), localStorage.getItem('dev_id'));
-
 const state = {
   token: localStorage.getItem('token') || '',
   user: JSON.parse(localStorage.getItem('user') || 'null'),
   db: JSON.parse(localStorage.getItem('db') || '{"exams":[],"students":[],"enrollments":[],"rooms":[],"boxes":[],"phone_logs":[],"seats":[]}'),
   queue: JSON.parse(localStorage.getItem('queue') || '[]'),
-  users: [],
   selectedStudentId: '',
-  mode: 'auto_deposit',
-  lastUndo: null,
   scanTimer: null
 };
+
+function getActiveExam() {
+  const period = document.getElementById('periodSelect').value;
+  const slot = String(document.getElementById('slotSelect').value);
+  const exams = state.db.exams || [];
+  return exams.find(e => String(e.session_period || 'morning') === period && String(e.slot_order || '1') === slot) || exams[0] || null;
+}
 
 function seededRand(seedStr) {
   let h = 2166136261;
@@ -191,30 +167,29 @@ function seededRand(seedStr) {
   return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
 
-function drawSeatForDeposit(exam, room, studentId, drawSeed) {
-  const roomObj = (state.db.rooms || []).find(r => String(r.room_name) === String(room));
-  const cap = Math.max(Number(roomObj?.capacity || 40), 20);
-  const used = new Set((state.db.seats || []).filter(s => String(s.exam_id) === String(exam.exam_id) && String(s.room) === String(room)).map(s => String(s.seat_no)));
-  const rand = seededRand(`${exam.exam_id}::${room}::${studentId}::${drawSeed}`);
-  for (let attempt = 0; attempt < cap * 3; attempt++) {
-    const n = Math.floor(rand() * cap) + 1;
-    const seat = `${room}-${String(n).padStart(2, '0')}`;
-    if (!used.has(seat)) return seat;
+function ensureSeat(exam, studentId, forceRedraw = false) {
+  const idx = (state.db.seats || []).findIndex(s => String(s.exam_id) === String(exam.exam_id) && String(s.student_id) === String(studentId));
+  if (idx >= 0 && !forceRedraw && state.db.seats[idx].seat_no) return state.db.seats[idx];
+  const room = idx >= 0 ? (state.db.seats[idx].room || exam.room) : exam.room;
+  const cap = Math.max(Number((state.db.rooms || []).find(r => String(r.room_name) === String(room))?.capacity || 40), 25);
+  const used = new Set((state.db.seats || []).filter(s => String(s.exam_id) === String(exam.exam_id) && String(s.student_id) !== String(studentId)).map(s => String(s.seat_no)));
+  const seed = `${exam.exam_id}::${studentId}::${Date.now()}::${Math.random()}`;
+  const rand = seededRand(seed);
+  let seatNo = `${room}-01`;
+  for (let i = 0; i < cap * 3; i++) {
+    const candidate = `${room}-${String(Math.floor(rand() * cap) + 1).padStart(2, '0')}`;
+    if (!used.has(candidate)) { seatNo = candidate; break; }
   }
-  return `${room}-${used.size + 1}`;
-}
-
-function parseTrack(st) {
-  if (st.specialty || st.level) return { specialty: st.specialty || 'عام', level: st.level || 'غير محدد' };
-  const parts = String(st.level_track || '').split(/[-_/|]+/).map(s => s.trim()).filter(Boolean);
-  return parts.length >= 2 ? { level: parts[0], specialty: parts.slice(1).join(' - ') } : { level: st.level_track || 'غير محدد', specialty: 'عام' };
+  const rec = { exam_id: exam.exam_id, student_id: studentId, room, seat_no: seatNo, draw_seed: seed };
+  if (idx >= 0) state.db.seats[idx] = rec; else state.db.seats.push(rec);
+  enqueue({ type: 'seat_draw', ...rec });
+  return rec;
 }
 
 async function sha256(str) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
-  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
 }
-
 function saveLocal() {
   localStorage.setItem('db', JSON.stringify(state.db));
   localStorage.setItem('queue', JSON.stringify(state.queue));
@@ -223,350 +198,182 @@ function saveLocal() {
   nb.textContent = navigator.onLine ? 'متصل' : 'غير متصل';
   nb.className = 'badge ' + (navigator.onLine ? 'online' : 'offline');
 }
-
-function enqueue(ev) {
-  ev.event_id = ev.event_id || crypto.randomUUID();
-  ev.client_ts = Date.now();
-  state.queue.push(ev);
-  saveLocal();
-  if (navigator.onLine) syncNow();
-}
-
-async function postApi(body) {
-  const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
-  return r.json();
-}
+function enqueue(ev) { ev.event_id = ev.event_id || crypto.randomUUID(); ev.client_ts = Date.now(); state.queue.push(ev); saveLocal(); if (navigator.onLine) syncNow(); }
+async function postApi(body) { const r = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(body) }); return r.json(); }
 
 async function syncNow() {
   if (!navigator.onLine || !state.token || !state.queue.length) return;
   const batch = state.queue.slice();
-  try {
-    const res = await postApi({ action: 'sync', token: state.token, device_id: DEVICE_ID, events: batch });
-    if (res.ok) {
-      const done = new Set((res.results || []).filter(x => ['applied','deduped'].includes(x.status)).map(x => x.event_id));
-      state.queue = state.queue.filter(e => !done.has(e.event_id));
-      saveLocal();
-      await pullBootstrap();
-    }
-  } catch (e) {}
+  const res = await postApi({ action:'sync', token:state.token, device_id:DEVICE_ID, events:batch });
+  if (res.ok) {
+    const done = new Set((res.results||[]).filter(x => ['applied','deduped'].includes(x.status)).map(x => x.event_id));
+    state.queue = state.queue.filter(e => !done.has(e.event_id));
+    saveLocal();
+    await pullBootstrap();
+  }
 }
 
 async function pullBootstrap() {
   if (!navigator.onLine || !state.token) return;
-  try {
-    const r = await fetch(`${API_URL}?action=bootstrap&token=${encodeURIComponent(state.token)}`);
-    const d = await r.json();
-    if (d.ok && d.data) { state.db = d.data; saveLocal(); renderAll(); }
-  } catch (e) {}
+  const r = await fetch(`${API_URL}?action=bootstrap&token=${encodeURIComponent(state.token)}`);
+  const d = await r.json();
+  if (d.ok && d.data) { state.db = d.data; saveLocal(); renderAll(); }
 }
 
 function findStudent(q) {
   const s = String(q || '').trim().toLowerCase();
   if (!s) return null;
-  return (state.db.students || []).find(x => String(x.rfid_uid||'').toLowerCase() === s || String(x.reg_no||'').toLowerCase() === s || `${x.last_name} ${x.first_name}`.toLowerCase().includes(s));
+  return (state.db.students || []).find(x => String(x.rfid_uid||'').toLowerCase()===s || String(x.reg_no||'').toLowerCase()===s || `${x.last_name} ${x.first_name}`.toLowerCase().includes(s));
 }
 
 function allocateSlot(examId) {
-  const allowed = (state.user?.assigned_boxes?.length) ? state.user.assigned_boxes : (state.db.boxes || []).map(b => b.box_letter);
-  const activeSlots = new Set((state.db.phone_logs || []).filter(l => String(l.exam_id) === String(examId) && l.status === 'deposited' && l.box_slot).map(l => String(l.box_slot)));
+  const allowed = state.user?.assigned_boxes?.length ? state.user.assigned_boxes : (state.db.boxes||[]).map(b => b.box_letter);
+  const used = new Set((state.db.phone_logs||[]).filter(l => String(l.exam_id)===String(examId) && l.status==='deposited' && l.box_slot).map(l => String(l.box_slot)));
   for (const letter of allowed) {
-    const cfg = (state.db.boxes || []).find(b => String(b.box_letter) === String(letter));
-    const count = Number(cfg?.slots_count || 30);
-    for (let i = 1; i <= count; i++) {
-      const slot = `${letter}-${i}`;
-      if (!activeSlots.has(slot)) return slot;
-    }
+    const count = Number((state.db.boxes||[]).find(b => String(b.box_letter)===String(letter))?.slots_count || 30);
+    for (let i = 1; i <= count; i++) { const slot = `${letter}-${i}`; if (!used.has(slot)) return slot; }
   }
   return null;
 }
 
-function buildRoster(examSel) {
-  const exams = examSel === 'ALL' ? (state.db.exams || []) : (state.db.exams || []).filter(e => String(e.exam_id) === String(examSel));
-  const stMap = new Map((state.db.students || []).map(s => [String(s.student_id), s]));
-  const seatMap = new Map();
-  (state.db.seats || []).forEach(s => seatMap.set(`${s.exam_id}::${s.student_id}`, s));
-  const logMap = new Map();
-  (state.db.phone_logs || []).sort((a,b) => Number(a.client_ts||0) - Number(b.client_ts||0)).forEach(l => logMap.set(`${l.exam_id}::${l.student_id}`, l));
-
-  const out = [];
-  exams.forEach(ex => {
-    const enrolled = (state.db.enrollments || []).filter(en => String(en.module) === String(ex.module));
-    enrolled.forEach(en => {
-      const st = stMap.get(String(en.student_id));
-      if (!st) return;
-      const tr = parseTrack(st);
-      const ov = seatMap.get(`${ex.exam_id}::${st.student_id}`);
-      const log = logMap.get(`${ex.exam_id}::${st.student_id}`) || { status: 'pending', box_slot: '' };
-      out.push({
-        exam_id: ex.exam_id, module: ex.module, lecturer: ex.lecturer || '-',
-        student_id: st.student_id, reg_no: st.reg_no, full_name: `${st.last_name} ${st.first_name}`,
-        specialty: tr.specialty, level: tr.level,
-        sub_group: en.sub_group_override || ex.sub_group || 'غير محدد',
-        debt_tag: (String(en.is_debt).toLowerCase() === 'true' || en.debt_tag) ? (en.debt_tag || 'دين') : '',
-        room: ov?.room || ex.room || 'غير محدد',
-        seat_no: ov?.seat_no || 'قرعة عند الإيداع',
-        log
-      });
-    });
-  });
-  return out;
-}
-
-function summarize(list) {
-  const total = list.length;
-  const deposited = list.filter(r => r.log.status === 'deposited').length;
-  const returned = list.filter(r => r.log.status === 'returned').length;
-  const noPhone = list.filter(r => r.log.status === 'no_phone').length;
-  const absent = list.filter(r => r.log.status === 'absent').length;
-  const pending = list.filter(r => !r.log.status || r.log.status === 'pending').length;
-  const compliance = total ? Math.round(((deposited + returned + noPhone) / total) * 100) : 0;
-  return { total, deposited, returned, noPhone, absent, pending, compliance };
-}
-
 function renderAll() {
   if (!state.user) return;
-  document.getElementById('loginCard').classList.add('hidden');
-  document.getElementById('appView').classList.remove('hidden');
-  document.getElementById('logoutBtn').classList.remove('hidden');
-  document.getElementById('discLink').classList.toggle('hidden', state.user.role !== 'admin');
-  const ub = document.getElementById('userBadge');
-  ub.classList.remove('hidden');
-  ub.textContent = `${state.user.full_name} (${state.user.role})`;
+  loginCard.classList.add('hidden'); appView.classList.remove('hidden'); logoutBtn.classList.remove('hidden');
+  discLink.classList.toggle('hidden', state.user.role !== 'admin');
+  userBadge.classList.remove('hidden'); userBadge.textContent = `${state.user.full_name} (${state.user.role})`;
+  deskPanel.classList.toggle('hidden', !['desk','supervisor','admin'].includes(state.user.role));
+  adminPanel.classList.toggle('hidden', state.user.role !== 'admin');
 
-  document.getElementById('deskPanel').classList.toggle('hidden', !['desk','admin'].includes(state.user.role));
-  document.getElementById('adminPanel').classList.toggle('hidden', state.user.role !== 'admin');
-  document.getElementById('deskBoxesBadge').textContent = 'العلب المسندة: ' + ((state.user.assigned_boxes?.length) ? state.user.assigned_boxes.join(', ') : 'الكل');
+  const ex = getActiveExam();
+  contextInfo.textContent = ex ? `المقياس: ${ex.module} | القاعة: ${ex.room}` : 'المقياس: - | القاعة: -';
+  if (ex) shiftCheck.checked = String(ex.shifted).toLowerCase() === 'true';
 
-  const exSel = document.getElementById('examSelect');
-  const prevEx = exSel.value;
-  exSel.innerHTML = '<option value="ALL">كل الامتحانات</option>' + (state.db.exams || []).map(e => `<option value="${e.exam_id}">${e.date} | ${e.time_slot} | ${e.module} (${e.room})</option>`).join('');
-  if (prevEx && [...exSel.options].some(o => o.value === prevEx)) exSel.value = prevEx;
-  else if ((state.db.exams || []).length && !prevEx) exSel.value = state.db.exams[0].exam_id;
+  const stMap = new Map((state.db.students||[]).map(s => [String(s.student_id), s]));
+  const seatMap = new Map((state.db.seats||[]).map(s => [`${s.exam_id}::${s.student_id}`, s]));
+  const logMap = new Map();
+  (state.db.phone_logs||[]).sort((a,b) => Number(a.client_ts||0)-Number(b.client_ts||0)).forEach(l => logMap.set(`${l.exam_id}::${l.student_id}`, l));
 
-  const poolSel = document.getElementById('roomPoolSelect');
-  const pools = [...new Set((state.db.rooms || []).map(r => r.room_pool || r.room_name).filter(Boolean))];
-  poolSel.innerHTML = '<option value="">توجيه القاعة: تلقائي/مشترك</option>' + pools.map(p => `<option value="${p}">${p}</option>`).join('');
-
-  const roster = buildRoster(exSel.value);
-  const fill = (id, label, vals) => {
-    const el = document.getElementById(id), prev = el.value;
-    el.innerHTML = `<option value="">${label}</option>` + [...new Set(vals)].filter(Boolean).map(v => `<option value="${v}">${v}</option>`).join('');
-    if (prev && [...el.options].some(o => o.value === prev)) el.value = prev;
-  };
-  fill('specialtySelect', 'الكل', roster.map(r => r.specialty));
-  fill('levelSelect', 'الكل', roster.map(r => r.level));
-  fill('roomSelect', 'كل القاعات', roster.map(r => r.room));
-  fill('groupSelect', 'الكل', roster.map(r => r.sub_group));
-
-  const filtered = roster.filter(r =>
-    (!document.getElementById('specialtySelect').value || r.specialty === document.getElementById('specialtySelect').value) &&
-    (!document.getElementById('levelSelect').value || r.level === document.getElementById('levelSelect').value) &&
-    (!document.getElementById('roomSelect').value || r.room === document.getElementById('roomSelect').value) &&
-    (!document.getElementById('groupSelect').value || r.sub_group === document.getElementById('groupSelect').value)
-  );
-
-  const s = summarize(filtered);
-  document.getElementById('kpiGrid').innerHTML = `
-    <div class="kpi"><span>المسجلون</span><b>${s.total}</b></div>
-    <div class="kpi"><span>سلّم (نشط)</span><b>${s.deposited}</b></div>
-    <div class="kpi"><span>بدون هاتف</span><b>${s.noPhone}</b></div>
-    <div class="kpi"><span>غائب</span><b>${s.absent}</b></div>
-    <div class="kpi"><span>لم يُتحقق</span><b>${s.pending}</b></div>
-    <div class="kpi"><span>مسترجع</span><b>${s.returned}</b></div>
-    <div class="kpi"><span>الالتزام</span><b>${s.compliance}%</b></div>
-  `;
-
-  const renderGrp = (fn, id) => {
-    const m = new Map();
-    filtered.forEach(r => { const k = fn(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
-    document.getElementById(id).innerHTML = [...m.entries()].map(([k, list]) => {
-      const x = summarize(list);
-      return `<tr><td>${k}</td><td>${x.total}</td><td>${x.deposited}</td><td>${x.noPhone}</td><td>${x.absent}</td><td>${x.pending}</td><td>${x.returned}</td><td>${x.compliance}%</td></tr>`;
-    }).join('');
-  };
-  renderGrp(r => r.room, 'statsByRoomBody');
-  renderGrp(r => r.sub_group, 'statsByGroupBody');
-
-  const stLabel = { deposited:'سلّم هاتفاً', returned:'مسترجع', no_phone:'بدون هاتف', absent:'غائب', pending:'لم يُتحقق' };
-  document.getElementById('rosterBody').innerHTML = filtered.map((r, i) => `
-    <tr onclick="state.selectedStudentId='${r.student_id}';renderAll();" style="cursor:pointer;${state.selectedStudentId===r.student_id?'background:#1e3a8a':''}">
-      <td>${i+1}</td><td>${r.seat_no}</td><td>${r.reg_no}</td><td>${r.full_name}</td>
-      <td>${r.specialty} / ${r.level}</td>
-      <td>${r.sub_group} ${r.debt_tag?`<span class="tag-debt">${r.debt_tag}</span>`:''}</td>
-      <td>${r.room}</td><td>${r.log.box_slot||'-'}</td><td>${stLabel[r.log.status]||'لم يُتحقق'}</td>
-    </tr>
-  `).join('');
-
-  if (state.user.role === 'admin' && navigator.onLine) {
-    postApi({ action: 'list_users', token: state.token }).then(d => {
-      if (!d.ok) return;
-      state.users = d.users || [];
-      document.getElementById('usersBody').innerHTML = state.users.map(u => `<tr><td>${u.username}</td><td>${u.full_name}</td><td>${u.role}</td><td>${u.assigned_boxes||'-'}</td><td>${u.active?'نشط':'معطّل'}</td></tr>`).join('');
-    }).catch(()=>{});
-  }
+  const enrolled = ex ? (state.db.enrollments||[]).filter(en => String(en.module)===String(ex.module)) : [];
+  const label = { deposited:'سلّم هاتفاً', returned:'مسترجع', no_phone:'بدون هاتف', checked_in:'حاضر', absent:'غائب', pending:'لم يُتحقق' };
+  rosterBody.innerHTML = enrolled.map((en, i) => {
+    const st = stMap.get(String(en.student_id)); if (!st) return '';
+    const ov = seatMap.get(`${ex.exam_id}::${st.student_id}`);
+    const log = logMap.get(`${ex.exam_id}::${st.student_id}`) || { status:'pending' };
+    return `<tr onclick="state.selectedStudentId='${st.student_id}';renderAll();" style="cursor:pointer;${state.selectedStudentId===st.student_id?'background:#1e3a8a':''}">
+      <td>${i+1}</td><td>${st.last_name} ${st.first_name}</td><td>${st.reg_no}</td><td>${ov?.room||ex.room}</td>
+      <td><b>${ov?.seat_no||'-'}</b></td><td>${label[log.status]||'لم يُتحقق'}</td>
+    </tr>`;
+  }).join('');
 }
 
-function doDeposit(q) {
-  const examId = document.getElementById('examSelect').value;
-  if (examId === 'ALL') return alert('اختر امتحاناً محدداً.');
-  const exam = (state.db.exams || []).find(e => String(e.exam_id) === String(examId));
-  const st = findStudent(q) || (state.db.students || []).find(s => s.student_id === state.selectedStudentId);
-  if (!st || !exam) return alert('لم يتم العثور على الطالب.');
+function handleDeskScan(isReturnOnly = false, isNoPhone = false) {
+  const st = findStudent(rfidInput.value) || (state.db.students||[]).find(s => s.student_id === state.selectedStudentId);
+  if (!st) return alert('لم يتم العثور على الطالب.');
 
-  const active = (state.db.phone_logs || []).find(l => String(l.exam_id) === String(examId) && String(l.student_id) === String(st.student_id) && l.status === 'deposited');
-  if (active) return alert('الهاتف مسلّم مسبقاً في ' + active.box_slot);
+  if (isReturnOnly) {
+    const log = [...(state.db.phone_logs||[])].reverse().find(l => String(l.student_id)===String(st.student_id) && l.status==='deposited');
+    if (!log) return alert('لا يوجد هاتف نشط لهذا الطالب.');
+    log.status = 'returned'; log.return_time = new Date().toISOString(); log.client_ts = Date.now();
+    enqueue({ type:'phone_return', exam_id:log.exam_id, student_id:st.student_id, return_time:log.return_time });
+    saveLocal(); renderAll();
+    deskFeedback.innerHTML = `🔄 تم الاسترجاع للطالب ${st.last_name} ${st.first_name}.`;
+    rfidInput.value = ''; rfidInput.focus();
+    return;
+  }
 
-  const slot = allocateSlot(examId);
-  if (!slot) return alert('لا توجد فتحة شاغرة في العلب المسندة.');
+  const ex = getActiveExam();
+  if (!ex) return alert('لا يوجد امتحان مطابق للفترة والخانة.');
+  const isEnrolled = (state.db.enrollments||[]).some(en => String(en.module)===String(ex.module) && String(en.student_id)===String(st.student_id));
+  if (!isEnrolled) {
+    deskFeedback.innerHTML = `⚠️ تنبيه: الطالب ${st.last_name} ${st.first_name} غير مسجّل في ${ex.module}.`;
+    return;
+  }
 
-  const pool = document.getElementById('roomPoolSelect').value;
-  const candidateRooms = pool
-    ? (state.db.rooms || []).filter(r => String(r.room_pool || r.room_name) === pool).map(r => r.room_name)
-    : [exam.room];
-  const room = candidateRooms[Math.floor(Math.random() * candidateRooms.length)] || exam.room;
-  const drawSeed = crypto.randomUUID();
-  const seatNo = drawSeatForDeposit(exam, room, st.student_id, drawSeed);
-
-  const log = { log_id: crypto.randomUUID(), exam_id: examId, student_id: st.student_id, box_slot: slot, status: 'deposited', deposit_time: new Date().toISOString(), client_ts: Date.now() };
+  const seat = ensureSeat(ex, st.student_id, false);
+  let slot = '';
+  let status = 'no_phone';
+  if (!isNoPhone) {
+    slot = allocateSlot(ex.exam_id);
+    if (!slot) return alert('لا توجد فتحة شاغرة.');
+    status = 'deposited';
+  }
+  const log = { log_id:crypto.randomUUID(), exam_id:ex.exam_id, student_id:st.student_id, box_slot:slot, status, deposit_time:new Date().toISOString(), client_ts:Date.now() };
   state.db.phone_logs.push(log);
-  state.db.seats.push({ exam_id: examId, student_id: st.student_id, room, seat_no: seatNo, draw_seed: drawSeed });
-  state.lastUndo = { type: 'deposit', log_id: log.log_id, exam_id: examId, student_id: st.student_id };
-
-  enqueue({ type: 'phone_deposit', ...log, reason: document.getElementById('manualReason').value });
-  enqueue({ type: 'seat_draw', exam_id: examId, student_id: st.student_id, room, seat_no: seatNo, draw_seed: drawSeed });
-  saveLocal();
-  renderAll();
-  document.getElementById('deskFeedback').innerHTML = `✅ ${st.last_name} ${st.first_name} ← العلبة <b>${slot}</b> | القاعة <b>${room}</b> | المقعد <b>${seatNo}</b>`;
-  document.getElementById('rfidInput').value = '';
-  document.getElementById('rfidInput').focus();
+  enqueue({ type: isNoPhone ? 'supervisor_status' : 'phone_deposit', ...log });
+  saveLocal(); renderAll();
+  deskFeedback.innerHTML = `✅ ${st.last_name} ${st.first_name} — المقعد <b>${seat.seat_no}</b> (${isNoPhone ? 'بدون هاتف' : 'تم الإيداع'}).`;
+  rfidInput.value = ''; rfidInput.focus();
 }
 
-function doReturn(q) {
-  const st = findStudent(q) || (state.db.students || []).find(s => s.student_id === state.selectedStudentId);
-  if (!st) return alert('اختر الطالب.');
-  // استرجاع عابر للأعوان: آخر إيداع نشط للطالب حتى لو كان في امتحان/علبة/عون آخر
-  const log = [...(state.db.phone_logs || [])].reverse().find(l => String(l.student_id) === String(st.student_id) && l.status === 'deposited');
-  if (!log) return alert('لا يوجد هاتف نشط لهذا الطالب.');
-  const prev = log.status;
-  log.status = 'returned';
-  log.return_time = new Date().toISOString();
-  log.client_ts = Date.now();
-  state.lastUndo = { type: 'return', log_id: log.log_id, prev };
-  enqueue({ type: 'phone_return', exam_id: log.exam_id, student_id: st.student_id, return_time: log.return_time });
-  saveLocal();
-  renderAll();
-  document.getElementById('deskFeedback').innerHTML = `🔄 تم الاسترجاع من العلبة <b>${log.box_slot || '-'}</b> (بواسطة ${state.user.username}).`;
-  document.getElementById('rfidInput').value = '';
-  document.getElementById('rfidInput').focus();
-}
+depositBtn.onclick = () => handleDeskScan(false, false);
+returnBtn.onclick = () => handleDeskScan(true, false);
+noPhoneBtn.onclick = () => handleDeskScan(false, true);
 
-function setMode(m) {
-  state.mode = m;
-  ['modeAutoDeposit','modeAutoReturn','modeManual'].forEach(id => document.getElementById(id).classList.remove('active'));
-  document.getElementById(m === 'auto_deposit' ? 'modeAutoDeposit' : m === 'auto_return' ? 'modeAutoReturn' : 'modeManual').classList.add('active');
-}
-document.getElementById('modeAutoDeposit').onclick = () => setMode('auto_deposit');
-document.getElementById('modeAutoReturn').onclick = () => setMode('auto_return');
-document.getElementById('modeManual').onclick = () => setMode('manual');
-document.getElementById('depositBtn').onclick = () => doDeposit(document.getElementById('rfidInput').value);
-document.getElementById('returnBtn').onclick = () => doReturn(document.getElementById('rfidInput').value);
-document.getElementById('undoBtn').onclick = () => {
-  if (!state.lastUndo) return;
-  if (state.lastUndo.type === 'deposit') {
-    state.db.phone_logs = state.db.phone_logs.filter(l => l.log_id !== state.lastUndo.log_id);
-    state.db.seats = state.db.seats.filter(s => !(s.exam_id === state.lastUndo.exam_id && s.student_id === state.lastUndo.student_id));
-  } else {
-    const l = state.db.phone_logs.find(x => x.log_id === state.lastUndo.log_id);
-    if (l) l.status = state.lastUndo.prev;
-  }
-  state.lastUndo = null; saveLocal(); renderAll();
-};
-
-document.getElementById('rfidInput').addEventListener('keydown', e => {
-  if (e.key === 'Enter') {
-    e.preventDefault();
-    if (state.mode === 'auto_deposit') doDeposit(e.target.value);
-    else if (state.mode === 'auto_return') doReturn(e.target.value);
-  }
-});
-document.getElementById('rfidInput').addEventListener('input', () => {
-  if (state.mode === 'manual') return;
+rfidInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); handleDeskScan(false, false); } });
+rfidInput.addEventListener('input', () => {
   clearTimeout(state.scanTimer);
-  const v = document.getElementById('rfidInput').value.trim();
-  if (findStudent(v)) state.scanTimer = setTimeout(() => state.mode === 'auto_deposit' ? doDeposit(v) : doReturn(v), 120);
+  if (findStudent(rfidInput.value)) state.scanTimer = setTimeout(() => handleDeskScan(false, false), 120);
 });
 
-document.getElementById('importBtn').onclick = async () => {
-  const f = document.getElementById('excelFile').files[0];
-  if (!f) return alert('اختر ملف Excel');
-  const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
-  const j = n => wb.Sheets[n] ? XLSX.utils.sheet_to_json(wb.Sheets[n]) : null;
-  const payload = { exams: j('Exams'), students: j('Students'), enrollments: j('Enrollments'), rooms: j('Rooms'), boxes: j('Boxes') };
-  Object.keys(payload).forEach(k => { if (payload[k]) state.db[k] = payload[k]; });
+startExamBtn.onclick = async () => {
+  const ex = getActiveExam(); if (!ex) return;
+  ex.status = 'STARTED';
+  ex.shifted = shiftCheck.checked;
+  (state.db.enrollments||[]).filter(en => String(en.module)===String(ex.module)).forEach(en => ensureSeat(ex, en.student_id, false));
   saveLocal(); renderAll();
-  if (navigator.onLine) {
-    const res = await postApi({ action: 'import_data', token: state.token, payload });
-    const c = res.report?.conflicts || [];
-    document.getElementById('conflictBox').textContent = c.length ? 'تعارضات: ' + JSON.stringify(c) : 'تم الاستيراد بدون تعارضات.';
-  }
+  if (navigator.onLine) await postApi({ action:'set_exam_status', token:state.token, exam_id:ex.exam_id, status:'STARTED' });
 };
 
-document.getElementById('updateRoomBtn').onclick = async () => {
-  const examId = document.getElementById('examSelect').value, room = document.getElementById('newRoomInput').value.trim();
-  if (examId === 'ALL' || !room) return;
-  const ex = state.db.exams.find(e => e.exam_id === examId); if (ex) ex.room = room;
-  saveLocal(); renderAll();
-  if (navigator.onLine) await postApi({ action: 'update_exam_room', token: state.token, exam_id: examId, room });
-};
+printBtn.onclick = () => {
+  const ex = getActiveExam(); if (!ex) return;
+  const stMap = new Map((state.db.students||[]).map(s => [String(s.student_id), s]));
+  const seatMap = new Map((state.db.seats||[]).map(s => [`${s.exam_id}::${s.student_id}`, s]));
+  const rows = (state.db.enrollments||[]).filter(en => String(en.module)===String(ex.module)).map(en => {
+    const st = stMap.get(String(en.student_id)); if (!st) return null;
+    const ov = seatMap.get(`${ex.exam_id}::${st.student_id}`);
+    return { name:`${st.last_name} ${st.first_name}`, seat:ov?.seat_no||'-' };
+  }).filter(Boolean);
 
-document.getElementById('exportCsvBtn').onclick = () => {
-  const rows = buildRoster(document.getElementById('examSelect').value);
-  const cols = ['exam_id','seat_no','reg_no','full_name','specialty','level','sub_group','room','box_slot'];
-  const csv = [cols.join(','), ...rows.map(r => cols.map(c => `"${String(c==='box_slot'?r.log.box_slot:r[c]||'').replace(/"/g,'""')}"`).join(','))].join('\n');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF'+csv], {type:'text/csv;charset=utf-8;'})); a.download = 'report.csv'; a.click();
-};
-
-document.getElementById('saveUserBtn').onclick = async () => {
-  const res = await postApi({ action: 'create_user', token: state.token, user: {
-    username: document.getElementById('uName').value.trim(),
-    full_name: document.getElementById('uFull').value.trim(),
-    password: document.getElementById('uPass').value,
-    role: document.getElementById('uRole').value,
-    assigned_boxes: document.getElementById('uBoxes').value.trim(),
-    active: true
-  }});
-  if (!res.ok) return alert(res.error);
-  document.getElementById('uPass').value = '';
-  renderAll();
-};
-
-document.getElementById('printBtn').onclick = () => {
-  const examId = document.getElementById('examSelect').value;
-  const ex = (state.db.exams || []).find(e => e.exam_id === examId);
-  const room = document.getElementById('roomSelect').value;
-  const rows = buildRoster(examId).filter(r => !room || r.room === room);
-  document.getElementById('pRoom').textContent = room || ex?.room || 'متعددة';
-  document.getElementById('pCount').textContent = rows.length;
-  document.getElementById('pModule').textContent = ex?.module || 'كل الامتحانات';
-  document.getElementById('pLecturer').textContent = ex?.lecturer || '-';
-  document.getElementById('pBody').innerHTML = rows.map((r, i) => `<tr><td>${i+1}</td><td>${r.full_name}</td><td>${r.seat_no}</td><td></td></tr>`).join('');
+  pRoom.textContent = ex.room || '-';
+  pCount.textContent = rows.length;
+  pModule.textContent = ex.module || '-';
+  pShift.textContent = shiftCheck.checked ? '[مُزاح]' : '';
+  pLecturer.textContent = ex.lecturer || '-';
+  pBody.innerHTML = rows.map((r, i) => `<tr><td>${i+1}</td><td>${r.name}</td><td>${r.seat}</td><td></td></tr>`).join('');
   window.print();
 };
 
-document.getElementById('loginBtn').onclick = async () => {
-  const res = await postApi({ action: 'login', username: document.getElementById('loginUser').value.trim(), password_hash: await sha256(document.getElementById('loginPass').value) });
+importBtn.onclick = async () => {
+  const f = excelFile.files[0]; if (!f) return;
+  const wb = XLSX.read(await f.arrayBuffer(), { type:'array' });
+  const j = n => wb.Sheets[n] ? XLSX.utils.sheet_to_json(wb.Sheets[n]) : null;
+  const payload = { exams:j('Exams'), students:j('Students'), enrollments:j('Enrollments'), rooms:j('Rooms'), boxes:j('Boxes') };
+  Object.keys(payload).forEach(k => { if (payload[k]) state.db[k] = payload[k]; });
+  saveLocal(); renderAll();
+  if (navigator.onLine) await postApi({ action:'import_data', token:state.token, payload });
+};
+
+saveUserBtn.onclick = async () => {
+  const res = await postApi({ action:'create_user', token:state.token, user:{
+    username:uName.value.trim(), full_name:uFull.value.trim(), password:uPass.value, role:uRole.value, assigned_boxes:uBoxes.value.trim(), active:true
+  }});
+  if (!res.ok) return alert(res.error);
+  uPass.value = ''; alert('تم حفظ الحساب.');
+};
+
+loginBtn.onclick = async () => {
+  const res = await postApi({ action:'login', username:loginUser.value.trim(), password_hash:await sha256(loginPass.value) });
   if (!res.ok) return alert('بيانات الدخول غير صحيحة');
   state.token = res.token; state.user = res.user;
   localStorage.setItem('token', state.token); localStorage.setItem('user', JSON.stringify(state.user));
   await pullBootstrap(); renderAll();
 };
-
-document.getElementById('logoutBtn').onclick = () => { localStorage.removeItem('token'); localStorage.removeItem('user'); location.reload(); };
-document.getElementById('syncBtn').onclick = syncNow;
-['examSelect','specialtySelect','levelSelect','roomSelect','groupSelect'].forEach(id => document.getElementById(id).onchange = renderAll);
+logoutBtn.onclick = () => { localStorage.removeItem('token'); localStorage.removeItem('user'); location.reload(); };
+syncBtn.onclick = syncNow;
+['periodSelect','slotSelect'].forEach(id => document.getElementById(id).onchange = renderAll);
+shiftCheck.onchange = () => { const ex = getActiveExam(); if (ex) { ex.shifted = shiftCheck.checked; saveLocal(); } };
 window.addEventListener('online', () => { saveLocal(); syncNow(); });
 window.addEventListener('offline', saveLocal);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
 saveLocal();
 if (state.user) { renderAll(); pullBootstrap(); syncNow(); }
 </script>

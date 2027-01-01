@@ -3,18 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>واجهة الحارس — المراقبة والانضباط</title>
+  <title>واجهة الحارس والمراقب</title>
   <style>
     body { margin:0; background:#0f172a; color:#f8fafc; font-family:system-ui,Tahoma,sans-serif; }
     header { display:flex; justify-content:space-between; align-items:center; padding:12px 18px; background:#020617; border-bottom:1px solid #334155; }
-    main { max-width:1200px; margin:16px auto; padding:0 14px; }
+    main { max-width:1280px; margin:16px auto; padding:0 14px; }
     .card { background:#1e293b; border:1px solid #334155; border-radius:12px; padding:16px; margin-bottom:12px; }
     input, select, button { padding:8px 10px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; }
     button { background:#0284c7; border:none; font-weight:700; cursor:pointer; }
-    button.err { background:#dc2626; } button.ok { background:#16a34a; }
+    button.ok { background:#16a34a; } button.err { background:#dc2626; } button.warn { background:#d97706; }
     table { width:100%; border-collapse:collapse; margin-top:10px; font-size:13px; }
     th, td { border:1px solid #334155; padding:8px; text-align:right; }
     th { background:#0f172a; }
+    .badge { padding:5px 12px; border-radius:999px; background:#0f172a; border:1px solid #38bdf8; color:#38bdf8; font-weight:700; }
   </style>
 </head>
 <body>
@@ -23,14 +24,16 @@
   <a href="./index.html" style="color:#38bdf8;">العودة للنظام</a>
 </header>
 <main>
-  <div class="card" style="display:flex;flex-wrap:wrap;gap:10px;">
-    <select id="examSel"></select>
-    <input id="roomFilter" placeholder="القاعة (مثال: Salle 1)" />
-    <button id="reloadBtn" class="ok">تحديث القائمة</button>
+  <div class="card" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+      <select id="examSel"></select>
+      <button id="filterUncheckedBtn" class="warn">عرض غير المتحقق منهم فقط</button>
+    </div>
+    <span id="counterBadge" class="badge">الحضور: 0 / 0</span>
   </div>
   <div class="card">
     <table>
-      <thead><tr><th>المقعد</th><th>الطالب</th><th>الحضور</th><th>الملاحظة</th><th>تفاصيل</th><th>إحالة تأديبية</th><th>حفظ</th></tr></thead>
+      <thead><tr><th>المقعد</th><th>الطالب</th><th>الحضور</th><th>مخالفة</th><th>ملاحظة</th><th>إحالة</th><th>رفع صورة غش</th><th>حفظ</th></tr></thead>
       <tbody id="body"></tbody>
     </table>
   </div>
@@ -40,61 +43,110 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbx-dmtzEZ9N6jEgFagxunC3
 const token = localStorage.getItem('token') || '';
 const db = JSON.parse(localStorage.getItem('db') || '{"exams":[],"students":[],"enrollments":[],"seats":[]}');
 const queue = JSON.parse(localStorage.getItem('queue') || '[]');
+let onlyUnchecked = false;
+const attendanceState = new Map();
+
+function compressImage(file) {
+  return new Promise(resolve => {
+    const img = new Image(), reader = new FileReader();
+    reader.onload = () => { img.src = reader.result; };
+    img.onload = () => {
+      const maxW = 1280, scale = Math.min(1, maxW / img.width);
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width * scale; canvas.height = img.height * scale;
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL('image/jpeg', 0.75).split(',')[1]);
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 function init() {
-  const sel = document.getElementById('examSel');
-  sel.innerHTML = (db.exams || []).map(e => `<option value="${e.exam_id}">${e.module} (${e.room})</option>`).join('');
+  examSel.innerHTML = (db.exams||[]).map(e => `<option value="${e.exam_id}">${e.module} (${e.room})</option>`).join('');
   render();
 }
 
-function render() {
-  const examId = document.getElementById('examSel').value;
-  const ex = (db.exams || []).find(e => e.exam_id === examId);
-  if (!ex) return;
-  const roomF = document.getElementById('roomFilter').value.trim();
-  const stMap = new Map((db.students || []).map(s => [String(s.student_id), s]));
-  const seatMap = new Map((db.seats || []).filter(s => s.exam_id === examId).map(s => [String(s.student_id), s.seat_no]));
-  const rows = (db.enrollments || []).filter(en => en.module === ex.module).map(en => {
-    const st = stMap.get(String(en.student_id));
-    if (!st) return null;
-    return { sid: st.student_id, name: `${st.last_name} ${st.first_name}`, seat: seatMap.get(String(st.student_id)) || '-', room: ex.room };
-  }).filter(Boolean).filter(r => !roomF || r.room.includes(roomF));
-
-  document.getElementById('body').innerHTML = rows.map((r, i) => `
-    <tr>
-      <td>${r.seat}</td><td>${r.name}</td>
-      <td><select id="att_${i}"><option value="present">حاضر</option><option value="absent">غائب</option></select></td>
-      <td><select id="cat_${i}"><option value="">لا يوجد</option><option value="غش">غش</option><option value="محاولة غش">محاولة غش</option><option value="عدم احترام حارس">عدم احترام حارس</option><option value="هاتف مضبوط">هاتف مضبوط</option><option value="تأخر">تأخر</option></select></td>
-      <td><input id="txt_${i}" placeholder="ملاحظة مختصرة" /></td>
-      <td><input type="checkbox" id="ref_${i}" /></td>
-      <td><button onclick="saveRow(${i}, '${r.sid}')">حفظ</button></td>
-    </tr>
-  `).join('');
+function updateCounter(total) {
+  let present = 0;
+  attendanceState.forEach(v => { if (v === 'present') present++; });
+  counterBadge.textContent = `الحضور: ${present} / ${total}`;
 }
 
+function render() {
+  const examId = examSel.value, ex = (db.exams||[]).find(e => e.exam_id === examId); if (!ex) return;
+  const stMap = new Map((db.students||[]).map(s => [String(s.student_id), s]));
+  const seatMap = new Map((db.seats||[]).filter(s => s.exam_id === examId).map(s => [String(s.student_id), s.seat_no]));
+  let rows = (db.enrollments||[]).filter(en => en.module === ex.module).map(en => {
+    const st = stMap.get(String(en.student_id)); if (!st) return null;
+    return { sid:st.student_id, name:`${st.last_name} ${st.first_name}`, seat:seatMap.get(String(st.student_id))||'-' };
+  }).filter(Boolean);
+
+  updateCounter(rows.length);
+  if (onlyUnchecked) rows = rows.filter(r => !attendanceState.has(r.sid));
+
+  body.innerHTML = rows.map((r, i) => {
+    const st = attendanceState.get(r.sid) || 'unchecked';
+    const btnTxt = st === 'present' ? 'حاضر ✓' : (st === 'absent' ? 'غائب' : 'حاضر');
+    const btnCls = st === 'present' ? 'ok' : (st === 'absent' ? 'err' : '');
+    return `<tr>
+      <td><b>${r.seat}</b></td><td>${r.name}</td>
+      <td><button class="${btnCls}" onclick="togglePresent('${r.sid}', ${rows.length})">${btnTxt}</button></td>
+      <td><select id="cat_${i}"><option value="">لا يوجد</option><option value="غش">غش</option><option value="محاولة غش">محاولة غش</option><option value="عدم احترام حارس">عدم احترام حارس</option><option value="هاتف مضبوط">هاتف مضبوط</option></select></td>
+      <td><input id="txt_${i}" placeholder="ملاحظة" /></td>
+      <td><input type="checkbox" id="ref_${i}" /></td>
+      <td><input type="file" accept="image/*" capture="environment" onchange="uploadGuardEvidence('${r.sid}', ${i}, this.files[0])" /></td>
+      <td><button onclick="saveRow(${i}, '${r.sid}')">حفظ</button></td>
+    </tr>`;
+  }).join('');
+}
+
+window.togglePresent = (sid, total) => {
+  const cur = attendanceState.get(sid);
+  if (!cur) attendanceState.set(sid, 'present');
+  else if (cur === 'present') attendanceState.set(sid, 'absent');
+  else attendanceState.delete(sid);
+  render();
+  updateCounter(total);
+};
+
+window.uploadGuardEvidence = async (sid, i, file) => {
+  if (!file) return;
+  if (!navigator.onLine || !token) return alert('يلزم اتصال وإنترنت لرفع الصورة مباشرة.');
+  const b64 = await compressImage(file);
+  const caseId = 'CASE-' + Date.now();
+  const res = await fetch(API_URL, {
+    method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body:JSON.stringify({
+      action:'upload_evidence', token, case_id:caseId,
+      exam_id:examSel.value, student_id:sid,
+      category:document.getElementById('cat_'+i)?.value || 'غش',
+      summary:document.getElementById('txt_'+i)?.value || 'مرفوع من القاعة',
+      base64:b64, mime_type:'image/jpeg', file_name:`${caseId}.jpg`
+    })
+  }).then(r => r.json());
+  if (!res.ok) return alert(res.error);
+  const refBox = document.getElementById('ref_'+i);
+  if (refBox) refBox.checked = true;
+  alert('تم رفع صورة الغش إلى Drive وفتح ملف الإحالة.');
+};
+
 window.saveRow = async (i, sid) => {
-  const examId = document.getElementById('examSel').value;
   const ev = {
-    event_id: crypto.randomUUID(),
-    client_ts: Date.now(),
-    type: 'guard_note',
-    exam_id: examId,
-    student_id: sid,
-    attendance: document.getElementById('att_' + i).value,
-    category: document.getElementById('cat_' + i).value,
-    note_text: document.getElementById('txt_' + i).value,
-    refer_disciplinary: document.getElementById('ref_' + i).checked
+    event_id:crypto.randomUUID(), client_ts:Date.now(), type:'guard_note', exam_id:examSel.value, student_id:sid,
+    attendance:attendanceState.get(sid) || 'unchecked',
+    category:document.getElementById('cat_'+i).value,
+    note_text:document.getElementById('txt_'+i).value,
+    refer_disciplinary:document.getElementById('ref_'+i).checked
   };
-  queue.push(ev);
-  localStorage.setItem('queue', JSON.stringify(queue));
+  queue.push(ev); localStorage.setItem('queue', JSON.stringify(queue));
   if (navigator.onLine && token) {
     await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({ action:'sync', token, device_id:'guard', events:[ev] }) });
   }
-  alert('تم تسجيل الملاحظة' + (ev.refer_disciplinary ? ' وإحالتها للمجلس التأديبي.' : '.'));
+  alert('تم الحفظ.');
 };
 
-document.getElementById('examSel').onchange = render;
-document.getElementById('reloadBtn').onclick = render;
+filterUncheckedBtn.onclick = () => { onlyUnchecked = !onlyUnchecked; filterUncheckedBtn.textContent = onlyUnchecked ? 'عرض الكل' : 'عرض غير المتحقق منهم فقط'; render(); };
+examSel.onchange = () => { attendanceState.clear(); render(); };
 init();
 </script>
 </body>
