@@ -3,230 +3,529 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>واجهة الحارس والمراقب</title>
+  <title>واجهة الحارس والمراقب — معهد التكنولوجيا</title>
   <style>
-    body { margin:0; background:#0f172a; color:#f8fafc; font-family:system-ui,Tahoma,sans-serif; }
-    header { display:flex; justify-content:space-between; align-items:center; padding:12px 18px; background:#020617; border-bottom:1px solid #334155; }
-    main { max-width:1280px; margin:16px auto; padding:0 14px; }
-    .card { background:#1e293b; border:1px solid #334155; border-radius:12px; padding:16px; margin-bottom:12px; }
-    input, select, button { padding:8px 10px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; }
-    button { background:#0284c7; border:none; font-weight:700; cursor:pointer; }
-    button.ok { background:#16a34a; } button.err { background:#dc2626; } button.warn { background:#d97706; } button.ghost { background:#334155; }
-    table { width:100%; border-collapse:collapse; margin-top:10px; font-size:13px; }
-    th, td { border:1px solid #334155; padding:8px; text-align:right; }
-    th { background:#0f172a; }
-    .badge { padding:5px 12px; border-radius:999px; background:#0f172a; border:1px solid #38bdf8; color:#38bdf8; font-weight:700; }
-    .hidden { display:none !important; }
-    .err-box { background:#450a0a; border:1px solid #ef4444; color:#fecaca; padding:8px 12px; border-radius:8px; font-size:13px; font-weight:600; }
-    .pass-wrap { display:flex; gap:6px; align-items:center; }
-    .pass-wrap input { flex:1; }
+    :root {
+      --navy: #0f2c59;
+      --teal: #0d9488;
+      --green: #16a34a;
+      --red: #dc2626;
+      --amber: #d97706;
+      --bg: #f1f5f9;
+      --card: #fff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+    * { box-sizing: border-box; font-family: 'Cairo', 'Tajawal', 'Segoe UI', Tahoma, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    .hidden { display: none !important; }
+
+    /* شاشة الدخول الموحدة */
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(135deg, #0f2c59, #1e3a5f);
+    }
+    .login-card {
+      background: #fff;
+      width: 100%;
+      max-width: 420px;
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.28);
+    }
+    .login-card h1 { margin: 0 0 6px; font-size: 1.35rem; color: var(--navy); }
+    .login-card p { margin: 0 0 18px; color: var(--muted); font-size: 0.9rem; }
+    .error-banner {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-weight: 700; margin-bottom: 6px; font-size: 0.9rem; }
+    .pw-wrap { display: flex; gap: 6px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+    }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-weight: 800;
+      cursor: pointer;
+      font-size: 0.95rem;
+      background: var(--navy);
+      color: #fff;
+    }
+    button.secondary { background: #e2e8f0; color: var(--text); }
+    button.green { background: var(--green); }
+    button.red { background: var(--red); }
+    button.teal { background: var(--teal); }
+    button.amber { background: var(--amber); }
+
+    header {
+      background: var(--navy);
+      color: #fff;
+      padding: 12px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    header h2 { margin: 0; font-size: 1.15rem; }
+    .container { max-width: 1100px; margin: 16px auto; padding: 0 14px; }
+
+    .kpi-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .kpi-card {
+      background: #fff;
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid #e2e8f0;
+      text-align: center;
+    }
+    .kpi-card .num { font-size: 1.8rem; font-weight: 900; color: var(--navy); }
+    .kpi-card .lbl { font-size: 0.85rem; color: var(--muted); font-weight: 700; }
+
+    .toolbar {
+      background: #fff;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid #e2e8f0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 14px;
+      border: 1px solid #e2e8f0;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px 8px; text-align: center; border-bottom: 1px solid #e2e8f0; font-size: 0.92rem; }
+    th { background: #f8fafc; color: var(--navy); font-weight: 800; }
+    .badge { padding: 3px 10px; border-radius: 999px; font-weight: 800; font-size: 0.8rem; }
+    .b-present { background: #dcfce7; color: #166534; }
+    .b-absent { background: #fee2e2; color: #991b1b; }
+    .b-unverified { background: #e2e8f0; color: #334155; }
+    .toggle-btn {
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-weight: 800;
+      min-width: 112px;
+    }
+    .lock-chip {
+      background: #fef3c7;
+      color: #92400e;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 0.85rem;
+    }
+    .msg-ok { background: #dcfce7; color: #166534; padding: 10px; border-radius: 10px; margin-top: 10px; font-weight: 700; }
+    .msg-err { background: #fee2e2; color: #991b1b; padding: 10px; border-radius: 10px; margin-top: 10px; font-weight: 700; }
   </style>
 </head>
 <body>
-<header>
-  <strong>واجهة الحارس والمراقب</strong>
-  <div style="display:flex;gap:10px;align-items:center;">
-    <a href="./index.html" style="color:#38bdf8;">العودة للنظام</a>
-    <button id="gLogoutBtn" class="err hidden">خروج</button>
-  </div>
-</header>
-<main>
-  <section id="gLoginCard" class="card" style="max-width:420px;margin:30px auto;">
-    <h3 style="margin-top:0;">دخول الحارس / القاعة المشتركة</h3>
-    <div style="display:flex;flex-direction:column;gap:10px;">
-      <input id="gUser" placeholder="اسم الحساب (مثال: guard أو salle1)" autocomplete="username" />
-      <div class="pass-wrap">
-        <input id="gPass" type="password" placeholder="كلمة المرور" autocomplete="current-password" />
-        <button type="button" class="ghost" onclick="togglePass('gPass', this)">إظهار</button>
+
+  <!-- شاشة الدخول المستقلة (guard_token / guard_user فقط) -->
+  <section id="loginView" class="login-wrap">
+    <div class="login-card">
+      <h1>دخول الحارس / المراقب</h1>
+      <p>معهد التكنولوجيا — جامعة قاصدي مرباح ورقلة (جلسة مستقلة تماماً عن المدير)</p>
+      <div id="loginError" class="error-banner hidden"></div>
+      <div class="field hidden" id="apiUrlField">
+        <label>رابط الخلفية (Google Apps Script URL)</label>
+        <input type="text" id="apiUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
       </div>
-      <button id="gLoginBtn" class="ok">دخول</button>
-      <div id="gLoginErr" class="err-box hidden"></div>
+      <div class="field">
+        <label>اسم المستخدم</label>
+        <input type="text" id="usernameInput" placeholder="guard" />
+      </div>
+      <div class="field">
+        <label>كلمة المرور</label>
+        <div class="pw-wrap">
+          <input type="password" id="passwordInput" placeholder="••••••" />
+          <button type="button" class="secondary" onclick="togglePw()" style="white-space:nowrap">إظهار / إخفاء</button>
+        </div>
+      </div>
+      <button style="width:100%" onclick="doLogin()">تسجيل الدخول</button>
     </div>
   </section>
 
-  <section id="gApp" class="hidden">
-    <div class="card" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">
-      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
-        <select id="examSel"></select>
-        <select id="roomFilter"><option value="">كل القاعات</option></select>
-        <button id="filterUncheckedBtn" class="warn">عرض غير المتحقق منهم فقط</button>
+  <!-- واجهة المراقب -->
+  <section id="appView" class="hidden">
+    <header>
+      <div>
+        <h2>مراقبة القاعة والحضور — <span id="userLabel"></span></h2>
       </div>
-      <span id="counterBadge" class="badge">الحضور: 0 / 0</span>
-    </div>
-    <div class="card">
-      <table>
-        <thead><tr><th>المقعد</th><th>الطالب</th><th>الحضور</th><th>مخالفة</th><th>ملاحظة</th><th>إحالة</th><th>رفع صورة غش</th><th>حفظ</th></tr></thead>
-        <tbody id="body"></tbody>
-      </table>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <span id="roomLockBadge" class="lock-chip hidden"></span>
+        <button class="secondary" onclick="logout()">خروج</button>
+      </div>
+    </header>
+
+    <div class="container">
+      <!-- عدّاد مباشر أعلى الصفحة -->
+      <div class="kpi-bar">
+        <div class="kpi-card"><div class="num" id="kpiRatio">0 / 0</div><div class="lbl">الحاضرون / المتوقعون</div></div>
+        <div class="kpi-card"><div class="num" id="kpiPresent" style="color:var(--green)">0</div><div class="lbl">حاضر</div></div>
+        <div class="kpi-card"><div class="num" id="kpiAbsent" style="color:var(--red)">0</div><div class="lbl">غائب</div></div>
+        <div class="kpi-card"><div class="num" id="kpiUnverified" style="color:var(--amber)">0</div><div class="lbl">غير متحقق منهم</div></div>
+      </div>
+
+      <!-- قفل القاعة والبطاقة السريعة / QR -->
+      <div class="toolbar">
+        <input type="text" id="roomInput" placeholder="رقم القاعة أو امسح QR" style="max-width:190px" />
+        <button class="teal" onclick="lockAndLoadRoom()">قفل القاعة وتحميل القائمة</button>
+        <button class="secondary" id="filterUnverifiedBtn" onclick="toggleUnverifiedFilter()">عرض غير المتحقق منهم فقط</button>
+        <button class="secondary" onclick="loadRoster()">تحديث</button>
+        <button class="amber" onclick="openEvidenceModal()">+ رفع صورة غش / إحالة</button>
+      </div>
+
+      <div id="actionBanner"></div>
+
+      <div class="card" style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>رقم المقعد</th>
+              <th>الاسم واللقب</th>
+              <th>رقم التسجيل</th>
+              <th>حالة المكتب</th>
+              <th>حالة الحضور</th>
+              <th>تبديل سريع (نقرة واحدة)</th>
+            </tr>
+          </thead>
+          <tbody id="rosterBody">
+            <tr><td colspan="6" style="padding:24px;color:var(--muted)">اختر القاعة واضغط «قفل القاعة وتحميل القائمة».</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- قسم رفع صورة الغش / الإحالة التأديبية مع ضغط الصورة في المتصفح -->
+      <div id="evidenceCard" class="card hidden">
+        <h3 style="margin-top:0; color:var(--red)">إحالة تأديبية / رفع دليل مصوّر إلى Google Drive</h3>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px;">
+          <div class="field">
+            <label>رقم تسجيل الطالب</label>
+            <input type="text" id="evRegNo" placeholder="مثال: 222231001" />
+          </div>
+          <div class="field">
+            <label>معرف الامتحان (تلقائي من القائمة)</label>
+            <input type="text" id="evExamId" />
+          </div>
+          <div class="field">
+            <label>نوع المخالفة</label>
+            <select id="evType">
+              <option value="غش / حيازة هاتف">غش / حيازة هاتف</option>
+              <option value="قصاصات / وثائق غير مرخصة">قصاصات / وثائق غير مرخصة</option>
+              <option value="محاولة نقل / كلام">محاولة نقل / كلام</option>
+              <option value="سلوك غير لائق">سلوك غير لائق</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>صورة الدليل (تُضغط تلقائياً قبل الرفع)</label>
+            <input type="file" id="evFile" accept="image/*" capture="environment" />
+          </div>
+        </div>
+        <div class="field">
+          <label>وصف الواقعة</label>
+          <textarea id="evDesc" rows="2" placeholder="اكتب تفاصيل المخالفة بدقة..."></textarea>
+        </div>
+        <div style="display:flex; gap:10px;">
+          <button class="red" onclick="submitEvidence()">رفع الدليل وفتح ملف الإحالة</button>
+          <button class="secondary" onclick="document.getElementById('evidenceCard').classList.add('hidden')">إغلاق</button>
+        </div>
+        <div id="evResult"></div>
+      </div>
     </div>
   </section>
-</main>
-<script>
-const API_URL = 'https://script.google.com/macros/s/AKfycbx-dmtzEZ9N6jEgFagxunC3yFfWCixlVpMEvjSUoakpMWIa2redRfxd_Gj8Sm9Cde-XUQ/exec';
-let token = localStorage.getItem('token') || '';
-let db = JSON.parse(localStorage.getItem('db') || '{"exams":[],"students":[],"enrollments":[],"seats":[]}');
-const queue = JSON.parse(localStorage.getItem('queue') || '[]');
-let onlyUnchecked = false;
-const attendanceState = new Map();
 
-window.togglePass = (id, btn) => {
-  const inp = document.getElementById(id);
-  const show = inp.type === 'password';
-  inp.type = show ? 'text' : 'password';
-  btn.textContent = show ? 'إخفاء' : 'إظهار';
-};
+  <script>
+    // مفاتيح مستقلة تماماً عن index.html (منع تداخل الأدوار)
+    const GUARD_TOKEN_KEY = 'guard_token';
+    const GUARD_USER_KEY = 'guard_user';
+    const API_KEY = 'exam_api_url';
+    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwrob6aP4a9Gup8wraQb8VaQtGqVghmDWpanbNlhaKUC8VkfeeFMNfZ9mk-0dwV04-bjg/exec';
+    const LOCKED_ROOM_KEY = 'guard_locked_room';
 
-async function sha256(str) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
-  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
-}
+    let currentRoster = [];
+    let onlyUnverified = false;
 
-function compressImage(file) {
-  return new Promise(resolve => {
-    const img = new Image(), reader = new FileReader();
-    reader.onload = () => { img.src = reader.result; };
-    img.onload = () => {
-      const maxW = 1280, scale = Math.min(1, maxW / img.width);
-      const canvas = document.createElement('canvas');
-      canvas.width = img.width * scale; canvas.height = img.height * scale;
-      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-      resolve(canvas.toDataURL('image/jpeg', 0.75).split(',')[1]);
-    };
-    reader.readAsDataURL(file);
-  });
-}
-
-async function pullBootstrap() {
-  if (!navigator.onLine || !token) return;
-  const r = await fetch(`${API_URL}?action=bootstrap&token=${encodeURIComponent(token)}`);
-  const d = await r.json();
-  if (d.ok && d.data) { db = d.data; localStorage.setItem('db', JSON.stringify(db)); }
-}
-
-function showApp() {
-  gLoginCard.classList.add('hidden');
-  gApp.classList.remove('hidden');
-  gLogoutBtn.classList.remove('hidden');
-  examSel.innerHTML = (db.exams||[]).map(e => `<option value="${e.exam_id}">${e.module} (${e.room})</option>`).join('');
-  render();
-}
-
-function updateCounter(total) {
-  let present = 0;
-  attendanceState.forEach(v => { if (v === 'present') present++; });
-  counterBadge.textContent = `الحضور: ${present} / ${total}`;
-}
-
-function render() {
-  const examId = examSel.value, ex = (db.exams||[]).find(e => String(e.exam_id) === String(examId)); if (!ex) return;
-  const stMap = new Map((db.students||[]).map(s => [String(s.student_id), s]));
-  const seatMap = new Map((db.seats||[]).filter(s => String(s.exam_id) === String(examId)).map(s => [String(s.student_id), s]));
-
-  let rows = (db.enrollments||[]).filter(en => String(en.module) === String(ex.module)).map(en => {
-    const st = stMap.get(String(en.student_id)); if (!st) return null;
-    const ov = seatMap.get(String(st.student_id));
-    return { sid:st.student_id, name:`${st.last_name} ${st.first_name}`, seat:ov?.seat_no||'-', room:ov?.room||ex.room||'-' };
-  }).filter(Boolean);
-
-  const prevR = roomFilter.value;
-  const rooms = [...new Set(rows.map(r => r.room).filter(Boolean))];
-  roomFilter.innerHTML = '<option value="">كل القاعات</option>' + rooms.map(r => `<option value="${r}">${r}</option>`).join('');
-  if (prevR && rooms.includes(prevR)) roomFilter.value = prevR;
-
-  if (roomFilter.value) rows = rows.filter(r => r.room === roomFilter.value);
-  const total = rows.length;
-  updateCounter(total);
-  if (onlyUnchecked) rows = rows.filter(r => !attendanceState.has(r.sid));
-
-  body.innerHTML = rows.map((r, i) => {
-    const st = attendanceState.get(r.sid) || 'unchecked';
-    const btnTxt = st === 'present' ? 'حاضر ✓' : (st === 'absent' ? 'غائب' : 'حاضر');
-    const btnCls = st === 'present' ? 'ok' : (st === 'absent' ? 'err' : '');
-    return `<tr>
-      <td><b>${r.seat}</b></td><td>${r.name}</td>
-      <td><button class="${btnCls}" onclick="togglePresent('${r.sid}')">${btnTxt}</button></td>
-      <td><select id="cat_${i}"><option value="">لا يوجد</option><option value="غش">غش</option><option value="محاولة غش">محاولة غش</option><option value="عدم احترام حارس">عدم احترام حارس</option><option value="هاتف مضبوط">هاتف مضبوط</option></select></td>
-      <td><input id="txt_${i}" placeholder="ملاحظة" /></td>
-      <td><input type="checkbox" id="ref_${i}" /></td>
-      <td><input type="file" accept="image/*" capture="environment" onchange="uploadGuardEvidence('${r.sid}', ${i}, this.files[0])" /></td>
-      <td><button onclick="saveRow(${i}, '${r.sid}')">حفظ</button></td>
-    </tr>`;
-  }).join('');
-}
-
-window.togglePresent = (sid) => {
-  const cur = attendanceState.get(sid);
-  if (!cur) attendanceState.set(sid, 'present');
-  else if (cur === 'present') attendanceState.set(sid, 'absent');
-  else attendanceState.delete(sid);
-  render();
-};
-
-window.uploadGuardEvidence = async (sid, i, file) => {
-  if (!file) return;
-  if (!navigator.onLine || !token) return alert('يلزم اتصال وإنترنت لرفع الصورة مباشرة.');
-  const b64 = await compressImage(file);
-  const caseId = 'CASE-' + Date.now();
-  const res = await fetch(API_URL, {
-    method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
-    body:JSON.stringify({
-      action:'upload_evidence', token, case_id:caseId,
-      exam_id:examSel.value, student_id:sid,
-      category:document.getElementById('cat_'+i)?.value || 'غش',
-      summary:document.getElementById('txt_'+i)?.value || 'مرفوع من القاعة',
-      base64:b64, mime_type:'image/jpeg', file_name:`${caseId}.jpg`
-    })
-  }).then(r => r.json());
-  if (!res.ok) return alert(res.error);
-  const refBox = document.getElementById('ref_'+i);
-  if (refBox) refBox.checked = true;
-  alert('تم رفع صورة الغش إلى Drive وفتح ملف الإحالة.');
-};
-
-window.saveRow = async (i, sid) => {
-  const ev = {
-    event_id:crypto.randomUUID(), client_ts:Date.now(), type:'guard_note', exam_id:examSel.value, student_id:sid,
-    attendance:attendanceState.get(sid) || 'unchecked',
-    category:document.getElementById('cat_'+i).value,
-    note_text:document.getElementById('txt_'+i).value,
-    refer_disciplinary:document.getElementById('ref_'+i).checked
-  };
-  queue.push(ev); localStorage.setItem('queue', JSON.stringify(queue));
-  if (navigator.onLine && token) {
-    await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({ action:'sync', token, device_id:'guard', events:[ev] }) });
-  }
-  alert('تم الحفظ.');
-};
-
-gLoginBtn.onclick = async () => {
-  gLoginErr.classList.add('hidden');
-  try {
-    const res = await fetch(API_URL, {
-      method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body:JSON.stringify({ action:'login', username:gUser.value.trim(), password_hash:await sha256(gPass.value) })
-    }).then(r => r.json());
-    if (!res.ok) {
-      gLoginErr.textContent = 'خطأ: اسم الحساب أو كلمة المرور غير صحيحة.';
-      gLoginErr.classList.remove('hidden');
-      return;
+    function getApiUrl() {
+      return localStorage.getItem(API_KEY) || document.getElementById('apiUrlInput').value.trim() || DEFAULT_API_URL;
     }
-    token = res.token;
-    localStorage.setItem('token', token);
-    localStorage.setItem('user', JSON.stringify(res.user));
-    await pullBootstrap();
-    showApp();
-  } catch (e) {
-    gLoginErr.textContent = 'تعذّر الاتصال بالخادم.';
-    gLoginErr.classList.remove('hidden');
-  }
-};
 
-gLogoutBtn.onclick = () => { localStorage.removeItem('token'); localStorage.removeItem('user'); location.reload(); };
-filterUncheckedBtn.onclick = () => { onlyUnchecked = !onlyUnchecked; filterUncheckedBtn.textContent = onlyUnchecked ? 'عرض الكل' : 'عرض غير المتحقق منهم فقط'; render(); };
-examSel.onchange = () => { attendanceState.clear(); render(); };
-roomFilter.onchange = render;
+    function togglePw() {
+      const el = document.getElementById('passwordInput');
+      el.type = el.type === 'password' ? 'text' : 'password';
+    }
 
-if (token) { pullBootstrap().then(showApp); }
-</script>
+    function showLoginError(msg) {
+      const box = document.getElementById('loginError');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    async function apiPost(body) {
+      const url = getApiUrl();
+      if (!url) throw new Error('يرجى إدخال رابط Google Apps Script.');
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(body)
+      });
+      return await res.json();
+    }
+
+    async function doLogin() {
+      document.getElementById('loginError').classList.add('hidden');
+      const url = document.getElementById('apiUrlInput').value.trim();
+      if (url) localStorage.setItem(API_KEY, url);
+
+      const username = document.getElementById('usernameInput').value.trim();
+      const password = document.getElementById('passwordInput').value;
+      if (!username || !password) {
+        return showLoginError('يرجى إدخال اسم المستخدم وكلمة المرور.');
+      }
+
+      try {
+        const data = await apiPost({
+          action: 'login',
+          username,
+          password,
+          allowed_roles: ['guard', 'admin']
+        });
+        if (!data.ok) {
+          return showLoginError(data.message || 'فشل تسجيل الدخول.');
+        }
+        localStorage.setItem(GUARD_TOKEN_KEY, data.token);
+        localStorage.setItem(GUARD_USER_KEY, JSON.stringify(data.user));
+        enterApp(data.user);
+      } catch (err) {
+        showLoginError('تعذر الاتصال بالخادم. تحقق من الإنترنت أو من رابط التطبيق.');
+      }
+    }
+
+    function enterApp(user) {
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+      document.getElementById('userLabel').textContent = user.full_name || user.username;
+
+      // احترام قفل القاعة المحفوظ أو نطاق الحساب
+      const savedLock = localStorage.getItem(LOCKED_ROOM_KEY) || (user.room_scope !== 'ALL' ? user.room_scope : '');
+      if (savedLock) {
+        document.getElementById('roomInput').value = savedLock;
+        showLockBadge(savedLock);
+        loadRoster();
+      }
+    }
+
+    function showLockBadge(roomId) {
+      const badge = document.getElementById('roomLockBadge');
+      if (roomId) {
+        badge.textContent = 'قاعة مقفلة: ' + roomId;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function lockAndLoadRoom() {
+      const room = document.getElementById('roomInput').value.trim();
+      if (!room) return;
+      localStorage.setItem(LOCKED_ROOM_KEY, room);
+      showLockBadge(room);
+      loadRoster();
+    }
+
+    function toggleUnverifiedFilter() {
+      onlyUnverified = !onlyUnverified;
+      const btn = document.getElementById('filterUnverifiedBtn');
+      btn.textContent = onlyUnverified ? 'عرض الجميع' : 'عرض غير المتحقق منهم فقط';
+      btn.className = onlyUnverified ? 'amber' : 'secondary';
+      renderRoster();
+    }
+
+    async function loadRoster() {
+      const token = localStorage.getItem(GUARD_TOKEN_KEY);
+      const roomId = localStorage.getItem(LOCKED_ROOM_KEY) || document.getElementById('roomInput').value.trim();
+      if (!token) return;
+      try {
+        const data = await apiPost({ action: 'get_guard_roster', token, room_id: roomId });
+        if (!data.ok) {
+          document.getElementById('actionBanner').innerHTML = `<div class="msg-err">${data.message}</div>`;
+          return;
+        }
+        currentRoster = data.roster || [];
+        document.getElementById('kpiRatio').textContent = `${data.present} / ${data.expected}`;
+        document.getElementById('kpiPresent').textContent = data.present;
+        document.getElementById('kpiAbsent').textContent = data.absent;
+        document.getElementById('kpiUnverified').textContent = data.unverified;
+        if (currentRoster[0] && !document.getElementById('evExamId').value) {
+          document.getElementById('evExamId').value = currentRoster[0].exam_id;
+        }
+        renderRoster();
+      } catch (err) {
+        document.getElementById('actionBanner').innerHTML = `<div class="msg-err">انقطع الاتصال أثناء تحميل القائمة.</div>`;
+      }
+    }
+
+    function renderRoster() {
+      const tbody = document.getElementById('rosterBody');
+      const rows = onlyUnverified ? currentRoster.filter((r) => r.attendance_status === 'UNVERIFIED') : currentRoster;
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="padding:20px;color:var(--muted)">لا توجد سجلات مطابقة.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows.map((r) => {
+        const isPresent = r.attendance_status === 'PRESENT';
+        const isAbsent = r.attendance_status === 'ABSENT';
+        const badgeCls = isPresent ? 'b-present' : (isAbsent ? 'b-absent' : 'b-unverified');
+        const badgeTxt = isPresent ? 'حاضر' : (isAbsent ? 'غائب' : 'غير متحقق');
+        const nextStatus = isPresent ? 'ABSENT' : 'PRESENT';
+        const btnTxt = isPresent ? 'تحويل إلى غائب' : 'تحويل إلى حاضر';
+        const btnCls = isPresent ? 'red' : 'green';
+        return `
+          <tr>
+            <td><strong>${r.seat_number}</strong></td>
+            <td>${r.full_name}</td>
+            <td dir="ltr">${r.reg_no}</td>
+            <td>${r.phone_status}</td>
+            <td><span class="badge ${badgeCls}">${badgeTxt}</span></td>
+            <td><button class="toggle-btn ${btnCls}" onclick="toggleAtt('${r.exam_id}','${r.room_id}','${r.reg_no}','${nextStatus}')">${btnTxt}</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function toggleAtt(examId, roomId, regNo, status) {
+      const token = localStorage.getItem(GUARD_TOKEN_KEY);
+      try {
+        const data = await apiPost({ action: 'toggle_attendance', token, exam_id: examId, room_id: roomId, reg_no: regNo, status });
+        if (!data.ok) {
+          document.getElementById('actionBanner').innerHTML = `<div class="msg-err">${data.message}</div>`;
+          return;
+        }
+        const lateTxt = data.is_late_edit ? ' (تم التسجيل كتعديل متأخر في AuditLog)' : '';
+        document.getElementById('actionBanner').innerHTML = `<div class="msg-ok">تم تحديث حضور ${regNo} إلى ${status === 'PRESENT' ? 'حاضر' : 'غائب'}${lateTxt}</div>`;
+        loadRoster();
+      } catch (err) {
+        document.getElementById('actionBanner').innerHTML = `<div class="msg-err">فشل الاتصال أثناء التحديث.</div>`;
+      }
+    }
+
+    function openEvidenceModal() {
+      document.getElementById('evidenceCard').classList.remove('hidden');
+      document.getElementById('evResult').innerHTML = '';
+    }
+
+    // ضغط الصورة في المتصفح قبل الرفع إلى Google Drive
+    function compressImageToBase64(file, maxW = 1280, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxW / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function submitEvidence() {
+      const token = localStorage.getItem(GUARD_TOKEN_KEY);
+      const regNo = document.getElementById('evRegNo').value.trim();
+      const examId = document.getElementById('evExamId').value.trim();
+      const roomId = localStorage.getItem(LOCKED_ROOM_KEY) || document.getElementById('roomInput').value.trim();
+      const infractionType = document.getElementById('evType').value;
+      const description = document.getElementById('evDesc').value.trim();
+      const file = document.getElementById('evFile').files[0];
+
+      if (!regNo) {
+        document.getElementById('evResult').innerHTML = '<div class="msg-err">رقم تسجيل الطالب مطلوب.</div>';
+        return;
+      }
+
+      try {
+        let imageBase64 = '';
+        if (file) {
+          imageBase64 = await compressImageToBase64(file);
+        }
+        const data = await apiPost({
+          action: 'upload_evidence',
+          token,
+          reg_no: regNo,
+          exam_id: examId,
+          room_id: roomId,
+          infraction_type: infractionType,
+          description,
+          image_base64: imageBase64,
+          mime_type: 'image/jpeg'
+        });
+        if (!data.ok) {
+          document.getElementById('evResult').innerHTML = `<div class="msg-err">${data.message}</div>`;
+          return;
+        }
+        document.getElementById('evResult').innerHTML = `<div class="msg-ok">${data.message} (رقم الملف: ${data.case_id})</div>`;
+      } catch (err) {
+        document.getElementById('evResult').innerHTML = '<div class="msg-err">تعذر رفع الصورة. تحقق من الاتصال.</div>';
+      }
+    }
+
+    function logout() {
+      const token = localStorage.getItem(GUARD_TOKEN_KEY);
+      if (token) apiPost({ action: 'logout', token }).catch(() => {});
+      localStorage.removeItem(GUARD_TOKEN_KEY);
+      localStorage.removeItem(GUARD_USER_KEY);
+      location.reload();
+    }
+
+    // التهيئة: قراءة guard_token فقط دون المساس بـ admin_token
+    document.getElementById('apiUrlInput').value = localStorage.getItem(API_KEY) || DEFAULT_API_URL;
+    if (new URLSearchParams(location.search).get('setup') === '1') { const f = document.getElementById('apiUrlField'); if (f) f.classList.remove('hidden'); }
+    const savedGuardUser = localStorage.getItem(GUARD_USER_KEY);
+    if (localStorage.getItem(GUARD_TOKEN_KEY) && savedGuardUser) {
+      enterApp(JSON.parse(savedGuardUser));
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  </script>
 </body>
 </html>

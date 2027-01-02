@@ -3,98 +3,352 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>شاشة العرض العامة</title>
+  <title>شاشة العرض العامة — معهد التكنولوجيا | جامعة قاصدي مرباح ورقلة</title>
   <style>
-    body { margin:0; background:#020617; color:#f8fafc; font-family:system-ui,Tahoma,sans-serif; }
-    header { display:flex; justify-content:space-between; align-items:center; gap:14px; padding:12px 24px; background:#0f172a; border-bottom:1px solid #334155; flex-wrap:wrap; }
-    .brand { display:flex; align-items:center; gap:12px; }
-    .brand img { height:56px; width:auto; object-fit:contain; border-radius:6px; background:#fff; padding:3px; }
-    .brand-title { line-height:1.35; font-size:14px; font-weight:700; }
-    .bar { height:5px; background:#38bdf8; width:0; transition:width .2s linear; }
-    main { padding:22px; max-width:1400px; margin:auto; }
-    .card { background:#1e293b; border:1px solid #334155; border-radius:14px; padding:20px; }
-    table { width:100%; border-collapse:collapse; margin-top:12px; font-size:17px; }
-    th, td { border:1px solid #334155; padding:11px; text-align:right; }
-    th { background:#0f172a; color:#38bdf8; }
-    .seat-cell { font-weight:800; color:#38bdf8; }
-    .alert-desk { color:#fbbf24; font-weight:700; }
-    button, input { padding:8px 14px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; font-weight:700; cursor:pointer; }
+    :root {
+      --navy: #0f2c59;
+      --slate: #1e3a5f;
+      --teal: #0d9488;
+      --amber: #d97706;
+      --red: #dc2626;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; font-family: 'Cairo', 'Tajawal', 'Segoe UI', Tahoma, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* ترويسة الشعارات الخاصة بشاشة العرض فقط */
+    .brand-bar {
+      background: linear-gradient(135deg, var(--navy), var(--slate));
+      color: #fff;
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      box-shadow: 0 4px 14px rgba(15, 44, 89, 0.18);
+    }
+    .brand-logo {
+      width: 68px;
+      height: 68px;
+      object-fit: contain;
+      background: rgba(255,255,255,0.95);
+      border-radius: 12px;
+      padding: 4px;
+    }
+    .brand-center { text-align: center; flex: 1; }
+    .brand-center h1 { margin: 0; font-size: 1.4rem; font-weight: 800; }
+    .brand-center p { margin: 4px 0 0; font-size: 0.95rem; opacity: 0.92; }
+
+    .controls {
+      background: #fff;
+      padding: 10px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      justify-content: space-between;
+    }
+    .controls-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    select, input, button {
+      padding: 7px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      background: #fff;
+    }
+    button {
+      background: var(--navy);
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    button.secondary { background: #e2e8f0; color: var(--text); }
+    .status-pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .status-online { background: #dcfce7; color: #166534; }
+    .status-offline { background: #fee2e2; color: #991b1b; }
+
+    main { padding: 20px 24px; flex: 1; }
+    .slide-card {
+      background: var(--card);
+      border-radius: 16px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      overflow: hidden;
+      margin-bottom: 24px;
+      border: 1px solid #e2e8f0;
+    }
+    .slide-header {
+      background: #f8fafc;
+      border-bottom: 2px solid var(--navy);
+      padding: 16px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .slide-title { font-size: 1.35rem; font-weight: 800; color: var(--navy); margin: 0; }
+    .slide-meta { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.95rem; font-weight: 700; }
+    .meta-badge {
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 5px 12px;
+      border-radius: 8px;
+    }
+    .meta-badge.shifted { background: #fef3c7; color: #92400e; }
+    .meta-badge.room { background: #0f2c59; color: #fff; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 1.05rem; }
+    thead th {
+      background: var(--slate);
+      color: #fff;
+      padding: 12px 14px;
+      text-align: center;
+      font-weight: 700;
+    }
+    tbody td {
+      padding: 12px 14px;
+      text-align: center;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    tbody tr:nth-child(even) { background: #f8fafc; }
+    .seat-num {
+      display: inline-block;
+      min-width: 44px;
+      padding: 4px 10px;
+      background: var(--navy);
+      color: #fff;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 1.1rem;
+    }
+    .note-badge {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.95rem;
+    }
+    .note-registered { background: #dcfce7; color: #166534; }
+    .note-desk { background: #fef3c7; color: #92400e; }
+    .note-late { background: #fee2e2; color: #991b1b; }
+
+    footer {
+      text-align: center;
+      padding: 10px 16px;
+      color: var(--muted);
+      font-size: 0.85rem;
+      background: #fff;
+      border-top: 1px solid var(--border);
+    }
+    .empty-msg {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--muted);
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
   </style>
 </head>
 <body>
-<header>
-  <div class="brand">
-    <img src="./logo_univ.png" alt="شعار جامعة ورقلة" onerror="this.style.display='none'" />
-    <div class="brand-title">
-      جامعة قاصدي مرباح ورقلة<br />
-      معهد التكنولوجيا — شاشة الامتحانات
+  <header class="brand-bar">
+    <!-- شعار جامعة قاصدي مرباح ورقلة: يُخفى تلقائياً عند غياب الصورة دون أخطاء -->
+    <img src="assets/ukmo-logo.jfif" alt="شعار جامعة قاصدي مرباح ورقلة" class="brand-logo" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='assets/ukmo-logo.jpg';}else if(this.dataset.t==1){this.dataset.t=2;this.src='assets/ukmo-logo.png';}else{this.style.display='none';}" />
+    <div class="brand-center">
+      <h1>جامعة قاصدي مرباح ورقلة — معهد التكنولوجيا</h1>
+      <p>شاشة العرض العامة لتوزيع المقاعد وحالة تسجيل الطلبة (بدون رقم العلبة)</p>
     </div>
-    <img src="./logo_inst.png" alt="شعار معهد التكنولوجيا" onerror="this.style.display='none'" />
-  </div>
-  <div>
-    <span id="clock" style="color:#94a3b8;margin-left:10px;"></span>
-    <input type="date" id="dateInput" />
-    <button id="fsBtn">ملء الشاشة</button>
-  </div>
-</header>
-<div id="prog" class="bar"></div>
-<main><div id="board" class="card">جاري التحميل...</div></main>
-<script>
-const API_URL = 'https://script.google.com/macros/s/AKfycbx-dmtzEZ9N6jEgFagxunC3yFfWCixlVpMEvjSUoakpMWIa2redRfxd_Gj8Sm9Cde-XUQ/exec';
-const CYCLE_MS = 20000;
-let boards = [], idx = 0, elapsed = 0;
-const qDate = new URLSearchParams(location.search).get('date') || new Date().toISOString().slice(0,10);
-document.getElementById('dateInput').value = qDate;
+    <!-- شعار معهد التكنولوجيا: يُخفى تلقائياً عند غياب الصورة دون أخطاء -->
+    <img src="assets/it-logo.jpg" alt="شعار معهد التكنولوجيا" class="brand-logo" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='assets/it-logo.png';}else{this.style.display='none';}" />
+  </header>
 
-function renderBoard() {
-  if (!boards.length) { document.getElementById('board').innerHTML = '<h2>لا توجد امتحانات معروضة لهذا التاريخ</h2>'; return; }
-  const b = boards[idx % boards.length];
-  const shiftTag = b.shifted ? ' — [مُزاح]' : '';
-  document.getElementById('board').innerHTML = `
-    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;">
-      <h2 style="margin:0;">${b.module} — القاعة: ${b.room}${shiftTag}</h2>
-      <span>${b.date} | ${b.time_slot || ''} | شريحة ${idx+1}/${boards.length}</span>
+  <section class="controls">
+    <div class="controls-group">
+      <input type="text" id="filterRoom" placeholder="القاعة (اختياري)" style="width:120px" />
+      <select id="filterPeriod">
+        <option value="">كل الفترات</option>
+        <option value="morning">صباحية</option>
+        <option value="evening">مسائية</option>
+      </select>
+      <select id="filterSlot">
+        <option value="">كل الخانات</option>
+        <option value="1">الامتحان الأول</option>
+        <option value="2">الامتحان الثاني</option>
+      </select>
+      <button onclick="loadDisplay(true)">تحديث فوري</button>
+      <button class="secondary" id="cfgApiBtn" style="display:none" onclick="configureApi()">إعداد الرابط</button>
     </div>
-    <table>
-      <thead><tr><th>رقم التسجيل</th><th>الاسم واللقب</th><th>رقم المقعد</th><th>ملاحظة</th></tr></thead>
-      <tbody>${(b.rows||[]).map(r => `
-        <tr>
-          <td>${r.reg_no}</td>
-          <td>${r.full_name}</td>
-          <td class="seat-cell">${r.seat_no || '-'}</td>
-          <td class="${r.desk_notice ? 'alert-desk' : ''}">${r.desk_notice || 'مؤكّد'}</td>
-        </tr>`).join('')}</tbody>
-    </table>
-  `;
-}
+    <div class="controls-group">
+      <span id="clockSpan" style="font-weight:800; color:var(--navy)"></span>
+      <span id="netStatus" class="status-pill status-online">متصل</span>
+      <span id="lastUpdate" style="font-size:0.82rem; color:var(--muted)"></span>
+    </div>
+  </section>
 
-async function fetchBoards() {
-  const d = document.getElementById('dateInput').value;
-  try {
-    const r = await fetch(`${API_URL}?action=display&date=${encodeURIComponent(d)}&nocache=1`, { cache: 'no-store' });
-    const j = await r.json();
-    if (j.ok && j.data?.boards) {
-      boards = j.data.boards;
-      localStorage.setItem('disp_snap', JSON.stringify(boards));
-      renderBoard();
+  <main id="slidesContainer">
+    <div class="empty-msg">جاري تحميل بيانات القاعات والطلبة...</div>
+  </main>
+
+  <footer>
+    يتم التحديث تلقائياً كل 20 ثانية مع حفظ لقطة محلية احتياطية عند انقطاع الشبكة | منظومة إدارة الامتحانات
+  </footer>
+
+  <script>
+    const API_KEY = 'exam_api_url';
+    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwrob6aP4a9Gup8wraQb8VaQtGqVghmDWpanbNlhaKUC8VkfeeFMNfZ9mk-0dwV04-bjg/exec';
+    const SNAPSHOT_KEY = 'display_local_snapshot_v2';
+
+    function getApiUrl() {
+      return localStorage.getItem(API_KEY) || DEFAULT_API_URL;
     }
-  } catch (e) {
-    const snap = JSON.parse(localStorage.getItem('disp_snap') || '[]');
-    if (snap.length) { boards = snap; renderBoard(); }
-  }
-}
 
-document.getElementById('fsBtn').onclick = () => document.documentElement.requestFullscreen?.();
-document.getElementById('dateInput').onchange = () => { idx = 0; fetchBoards(); };
+    function configureApi() {
+      const current = getApiUrl();
+      const val = prompt('أدخل رابط تطبيق Google Apps Script (Web App URL):', current);
+      if (val !== null) {
+        localStorage.setItem(API_KEY, val.trim());
+        loadDisplay(true);
+      }
+    }
 
-setInterval(() => {
-  elapsed += 200;
-  document.getElementById('prog').style.width = Math.min(100, (elapsed / CYCLE_MS) * 100) + '%';
-  if (elapsed >= CYCLE_MS) { elapsed = 0; if (boards.length) idx = (idx + 1) % boards.length; renderBoard(); fetchBoards(); }
-  document.getElementById('clock').textContent = new Date().toLocaleTimeString('ar-DZ');
-}, 200);
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clockSpan').textContent = now.toLocaleTimeString('ar-DZ', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
 
-fetchBoards();
-</script>
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function noteClass(note) {
+      if (note === 'مسجل') return 'note-registered';
+      if (note === 'متأخر') return 'note-late';
+      return 'note-desk';
+    }
+
+    function renderSlides(data, fromSnapshot) {
+      const container = document.getElementById('slidesContainer');
+      const net = document.getElementById('netStatus');
+      net.textContent = fromSnapshot ? 'لقطة محلية احتياطية (غير متصل)' : 'متصل - مباشر';
+      net.className = 'status-pill ' + (fromSnapshot ? 'status-offline' : 'status-online');
+
+      const ts = data.generated_at ? new Date(data.generated_at).toLocaleTimeString('ar-DZ') : '';
+      document.getElementById('lastUpdate').textContent = ts ? 'آخر تحديث: ' + ts : '';
+
+      const slides = data.slides || [];
+      if (!slides.length) {
+        container.innerHTML = '<div class="empty-msg">لا توجد قاعات أو امتحانات نشطة مطابقة للعرض حالياً.</div>';
+        return;
+      }
+
+      container.innerHTML = slides.map((s) => {
+        const rowsHtml = (s.rows || []).map((r) => `
+          <tr>
+            <td><strong>${escapeHtml(r.first_name)}</strong></td>
+            <td><strong>${escapeHtml(r.last_name)}</strong></td>
+            <td dir="ltr">${escapeHtml(r.reg_no)}</td>
+            <td><span class="seat-num">${escapeHtml(r.seat_number)}</span></td>
+            <td><span class="note-badge ${noteClass(r.note)}">${escapeHtml(r.note)}</span></td>
+          </tr>
+        `).join('');
+
+        return `
+          <article class="slide-card">
+            <div class="slide-header">
+              <h2 class="slide-title">${escapeHtml(s.module_name)} ${s.module_code ? '(' + escapeHtml(s.module_code) + ')' : ''}</h2>
+              <div class="slide-meta">
+                <span class="meta-badge room">القاعة: ${escapeHtml(s.room_id)}</span>
+                <span class="meta-badge">التخصص: ${escapeHtml(s.specialty)}</span>
+                <span class="meta-badge">المستوى: ${escapeHtml(s.level_track)}</span>
+                ${s.sub_group ? `<span class="meta-badge">الفوج: ${escapeHtml(s.sub_group)}</span>` : ''}
+                ${s.shifted ? `<span class="meta-badge shifted">[مُزاح]</span>` : ''}
+              </div>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>الاسم</th>
+                  <th>اللقب</th>
+                  <th>رقم التسجيل</th>
+                  <th>رقم المقعد</th>
+                  <th>ملاحظة</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHtml || '<tr><td colspan="5" style="padding:24px;color:#64748b">لا يوجد طلبة مسجلون في هذه الشريحة.</td></tr>'}
+              </tbody>
+            </table>
+          </article>
+        `;
+      }).join('');
+    }
+
+    async function loadDisplay(nocache) {
+      const apiUrl = getApiUrl();
+      if (!apiUrl) {
+        const snap = localStorage.getItem(SNAPSHOT_KEY);
+        if (snap) {
+          renderSlides(JSON.parse(snap), true);
+        } else {
+          document.getElementById('slidesContainer').innerHTML =
+            '<div class="empty-msg">يرجى ضبط رابط Google Apps Script عبر زر «إعداد الرابط» أعلى الصفحة.</div>';
+        }
+        return;
+      }
+
+      const params = new URLSearchParams({
+        action: 'get_display_data',
+        nocache: nocache ? '1' : '0',
+        room_id: document.getElementById('filterRoom').value.trim(),
+        session_period: document.getElementById('filterPeriod').value,
+        slot_order: document.getElementById('filterSlot').value
+      });
+
+      try {
+        const res = await fetch(`${apiUrl}?${params.toString()}`, { cache: 'no-store' });
+        const data = await res.json();
+        if (data && data.ok) {
+          localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(data));
+          renderSlides(data, false);
+        } else {
+          throw new Error(data.message || 'تعذر قراءة البيانات');
+        }
+      } catch (err) {
+        const snap = localStorage.getItem(SNAPSHOT_KEY);
+        if (snap) {
+          renderSlides(JSON.parse(snap), true);
+        } else {
+          document.getElementById('netStatus').textContent = 'انقطع الاتصال';
+          document.getElementById('netStatus').className = 'status-pill status-offline';
+        }
+      }
+    }
+
+    // قراءة معلمات الرابط إن وُجدت (مثل ?room_id=A1)
+    const urlParams = new URLSearchParams(location.search);
+    if (urlParams.get('room_id')) document.getElementById('filterRoom').value = urlParams.get('room_id');
+    if (urlParams.get('session_period')) document.getElementById('filterPeriod').value = urlParams.get('session_period');
+    if (urlParams.get('slot_order')) document.getElementById('filterSlot').value = urlParams.get('slot_order');
+    if (urlParams.get('setup') === '1') { const b = document.getElementById('cfgApiBtn'); if (b) b.style.display = 'inline-block'; }
+
+    loadDisplay(true);
+    setInterval(() => loadDisplay(true), 20000);
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  </script>
 </body>
 </html>

@@ -3,95 +3,280 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>المجلس التأديبي</title>
+  <title>لجنة الانضباط والإحالات التأديبية — معهد التكنولوجيا</title>
   <style>
-    body { margin:0; background:#0f172a; color:#f8fafc; font-family:system-ui,Tahoma,sans-serif; }
-    header { display:flex; justify-content:space-between; align-items:center; padding:12px 18px; background:#020617; border-bottom:1px solid #334155; }
-    main { max-width:1260px; margin:16px auto; padding:0 14px; }
-    .card { background:#1e293b; border:1px solid #334155; border-radius:12px; padding:16px; }
-    select, button, input { padding:8px 10px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; }
-    button.ok { background:#16a34a; border:none; font-weight:700; cursor:pointer; }
-    table { width:100%; border-collapse:collapse; margin-top:10px; font-size:13px; }
-    th, td { border:1px solid #334155; padding:8px; text-align:right; }
-    th { background:#0f172a; }
+    :root {
+      --navy: #0f2c59;
+      --red: #dc2626;
+      --amber: #d97706;
+      --green: #16a34a;
+      --bg: #f1f5f9;
+      --card: #fff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+    * { box-sizing: border-box; font-family: 'Cairo', 'Tajawal', 'Segoe UI', Tahoma, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    .hidden { display: none !important; }
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(135deg, #450a0a, #0f2c59);
+    }
+    .login-card {
+      background: #fff;
+      width: 100%;
+      max-width: 430px;
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.28);
+    }
+    .error-banner {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      font-weight: 700;
+    }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-weight: 700; margin-bottom: 5px; font-size: 0.9rem; }
+    input, select, textarea { width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 0.95rem; }
+    button { border: none; border-radius: 10px; padding: 9px 15px; font-weight: 800; cursor: pointer; background: var(--navy); color: #fff; }
+    button.secondary { background: #e2e8f0; color: var(--text); }
+    button.red { background: var(--red); }
+    header {
+      background: #7f1d1d;
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .container { max-width: 1200px; margin: 18px auto; padding: 0 14px; }
+    .card { background: #fff; border-radius: 14px; border: 1px solid #e2e8f0; padding: 16px; margin-bottom: 16px; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px; border-bottom: 1px solid #e2e8f0; text-align: center; font-size: 0.9rem; }
+    th { background: #f8fafc; color: var(--navy); }
+    .badge { padding: 4px 10px; border-radius: 999px; font-weight: 800; font-size: 0.8rem; }
+    .b-open { background: #fee2e2; color: #991b1b; }
+    .b-review { background: #fef3c7; color: #92400e; }
+    .b-closed { background: #dcfce7; color: #166534; }
   </style>
 </head>
 <body>
-<header>
-  <strong>ملفات المجلس التأديبي</strong>
-  <a href="./index.html" style="color:#38bdf8;">العودة للنظام</a>
-</header>
-<main>
-  <div class="card">
-    <button id="refreshBtn" class="ok">تحديث الملفات</button>
-    <table>
-      <thead><tr><th>الملف</th><th>الطالب</th><th>المخالفة</th><th>الحالة</th><th>الأدلة/الصور</th><th>رفع صورة</th><th>تغيير الحالة</th></tr></thead>
-      <tbody id="body"></tbody>
-    </table>
-  </div>
-</main>
-<script>
-const API_URL = 'https://script.google.com/macros/s/AKfycbx-dmtzEZ9N6jEgFagxunC3yFfWCixlVpMEvjSUoakpMWIa2redRfxd_Gj8Sm9Cde-XUQ/exec';
-const token = localStorage.getItem('token') || '';
+  <section id="loginView" class="login-wrap">
+    <div class="login-card">
+      <h1 style="margin:0 0 6px; color:#7f1d1d">دخول اللجنة التأديبية / الإدارة</h1>
+      <p style="margin:0 0 16px; color:var(--muted); font-size:0.9rem">صلاحية مقصورة على أعضاء لجنة الانضباط أو المدير العام</p>
+      <div id="loginError" class="error-banner hidden"></div>
+      <div class="field hidden" id="apiUrlField">
+        <label>رابط الخلفية (Google Apps Script URL)</label>
+        <input type="text" id="apiUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+      <div class="field">
+        <label>اسم المستخدم</label>
+        <input type="text" id="usernameInput" placeholder="committee أو admin" />
+      </div>
+      <div class="field">
+        <label>كلمة المرور</label>
+        <div style="display:flex; gap:6px;">
+          <input type="password" id="passwordInput" placeholder="••••••" />
+          <button type="button" class="secondary" onclick="togglePw()" style="white-space:nowrap">إظهار / إخفاء</button>
+        </div>
+      </div>
+      <button class="red" style="width:100%" onclick="doLogin()">دخول اللجنة</button>
+    </div>
+  </section>
 
-async function postApi(body) {
-  const r = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(body) });
-  return r.json();
-}
+  <section id="appView" class="hidden">
+    <header>
+      <div><strong>ملفات الإحالات التأديبية ولجنة الانضباط</strong> — <span id="userLabel"></span></div>
+      <div style="display:flex; gap:8px;">
+        <button class="secondary" onclick="loadCases()">تحديث</button>
+        <button class="secondary" onclick="logout()">خروج</button>
+      </div>
+    </header>
 
-function compressImage(file) {
-  return new Promise(resolve => {
-    const img = new Image(), reader = new FileReader();
-    reader.onload = () => { img.src = reader.result; };
-    img.onload = () => {
-      const maxW = 1280, scale = Math.min(1, maxW / img.width);
-      const canvas = document.createElement('canvas');
-      canvas.width = img.width * scale; canvas.height = img.height * scale;
-      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-      resolve(canvas.toDataURL('image/jpeg', 0.75).split(',')[1]);
-    };
-    reader.readAsDataURL(file);
-  });
-}
+    <div class="container">
+      <div class="card">
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:12px;">
+          <select id="statusFilter" onchange="loadCases()" style="max-width:200px">
+            <option value="">كل الحالات</option>
+            <option value="OPEN">مفتوحة (OPEN)</option>
+            <option value="UNDER_REVIEW">قيد الدراسة</option>
+            <option value="DECIDED">مفصول فيها</option>
+          </select>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>رقم الملف</th>
+              <th>القاعة</th>
+              <th>الطالب</th>
+              <th>رقم التسجيل</th>
+              <th>المقعد</th>
+              <th>نوع المخالفة</th>
+              <th>الدليل</th>
+              <th>الحالة</th>
+              <th>إجراء اللجنة</th>
+            </tr>
+          </thead>
+          <tbody id="casesBody"></tbody>
+        </table>
+      </div>
 
-async function loadCases() {
-  const res = await postApi({ action: 'list_disciplinary', token });
-  if (!res.ok) return alert(res.error);
-  body.innerHTML = (res.cases || []).map(c => `
-    <tr>
-      <td>${c.case_id}</td>
-      <td>${c.full_name || c.student_id} (${c.reg_no||''})</td>
-      <td>${c.category} — ${c.summary||''}</td>
-      <td>${c.status}</td>
-      <td>${(c.evidence_urls||'').split('|').filter(Boolean).map((u,k)=>`<a href="${u.trim()}" target="_blank" style="color:#38bdf8;">صورة ${k+1}</a>`).join(' ') || '-'}</td>
-      <td><input type="file" accept="image/*" onchange="uploadEv('${c.case_id}', this.files[0])" /></td>
-      <td>
-        <select onchange="setStatus('${c.case_id}', this.value)">
-          <option value="OPEN" ${c.status==='OPEN'?'selected':''}>مفتوح</option>
-          <option value="UNDER_REVIEW" ${c.status==='UNDER_REVIEW'?'selected':''}>قيد الدراسة</option>
-          <option value="CLOSED" ${c.status==='CLOSED'?'selected':''}>مغلق</option>
-        </select>
-      </td>
-    </tr>
-  `).join('');
-}
+      <div id="decisionCard" class="card hidden">
+        <h3 style="margin-top:0; color:#7f1d1d">توثيق قرار اللجنة — <span id="decCaseId"></span></h3>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px;">
+          <div class="field">
+            <label>حالة الملف</label>
+            <select id="decStatus">
+              <option value="UNDER_REVIEW">قيد الدراسة (UNDER_REVIEW)</option>
+              <option value="DECIDED">مفصول فيها (DECIDED)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>قرار اللجنة</label>
+            <input type="text" id="decText" placeholder="مثال: إنذار / صفر في المقياس / إحالة للمجلس" />
+          </div>
+        </div>
+        <div class="field">
+          <label>ملاحظات</label>
+          <textarea id="decNotes" rows="2"></textarea>
+        </div>
+        <div style="display:flex; gap:10px;">
+          <button onclick="saveDecision()">حفظ القرار</button>
+          <button class="secondary" onclick="document.getElementById('decisionCard').classList.add('hidden')">إلغاء</button>
+        </div>
+      </div>
+    </div>
+  </section>
 
-window.uploadEv = async (caseId, file) => {
-  if (!file) return;
-  const b64 = await compressImage(file);
-  const res = await postApi({ action: 'upload_evidence', token, case_id: caseId, base64: b64, mime_type: 'image/jpeg', file_name: `${caseId}_${Date.now()}.jpg` });
-  if (!res.ok) return alert(res.error);
-  alert('تم رفع الصورة إلى Drive.');
-  loadCases();
-};
+  <script>
+    const DISC_TOKEN_KEY = 'disc_token';
+    const DISC_USER_KEY = 'disc_user';
+    const API_KEY = 'exam_api_url';
+    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwrob6aP4a9Gup8wraQb8VaQtGqVghmDWpanbNlhaKUC8VkfeeFMNfZ9mk-0dwV04-bjg/exec';
+    let selectedCaseId = '';
 
-window.setStatus = async (caseId, status) => {
-  await postApi({ action: 'update_disciplinary_status', token, case_id: caseId, status });
-  loadCases();
-};
+    function togglePw() {
+      const el = document.getElementById('passwordInput');
+      el.type = el.type === 'password' ? 'text' : 'password';
+    }
 
-refreshBtn.onclick = loadCases;
-loadCases();
-</script>
+    function showErr(msg) {
+      const box = document.getElementById('loginError');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    async function apiPost(body) {
+      const url = localStorage.getItem(API_KEY) || document.getElementById('apiUrlInput').value.trim() || DEFAULT_API_URL;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(body)
+      });
+      return await res.json();
+    }
+
+    async function doLogin() {
+      document.getElementById('loginError').classList.add('hidden');
+      const url = document.getElementById('apiUrlInput').value.trim();
+      if (url) localStorage.setItem(API_KEY, url);
+      try {
+        const data = await apiPost({
+          action: 'login',
+          username: document.getElementById('usernameInput').value.trim(),
+          password: document.getElementById('passwordInput').value,
+          allowed_roles: ['committee', 'admin']
+        });
+        if (!data.ok) return showErr(data.message || 'فشل الدخول');
+        localStorage.setItem(DISC_TOKEN_KEY, data.token);
+        localStorage.setItem(DISC_USER_KEY, JSON.stringify(data.user));
+        enterApp(data.user);
+      } catch (err) {
+        showErr('تعذر الاتصال بالخادم.');
+      }
+    }
+
+    function enterApp(user) {
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+      document.getElementById('userLabel').textContent = user.full_name || user.username;
+      loadCases();
+    }
+
+    async function loadCases() {
+      const token = localStorage.getItem(DISC_TOKEN_KEY);
+      const status = document.getElementById('statusFilter').value;
+      const data = await apiPost({ action: 'list_disciplinary_cases', token, status });
+      const tbody = document.getElementById('casesBody');
+      const cases = data.cases || [];
+      if (!cases.length) {
+        tbody.innerHTML = '<tr><td colspan="9" style="padding:20px;color:#64748b">لا توجد إحالات مسجلة حالياً.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = cases.map((c) => {
+        const cls = c.status === 'DECIDED' ? 'b-closed' : (c.status === 'UNDER_REVIEW' ? 'b-review' : 'b-open');
+        const evLink = c.evidence_url ? `<a href="${c.evidence_url}" target="_blank">عرض الصورة</a>` : '-';
+        return `
+          <tr>
+            <td><strong>${c.case_id}</strong></td>
+            <td>${c.room_id}</td>
+            <td>${c.student_name}</td>
+            <td dir="ltr">${c.reg_no}</td>
+            <td>${c.seat_number || '-'}</td>
+            <td>${c.infraction_type}</td>
+            <td>${evLink}</td>
+            <td><span class="badge ${cls}">${c.status}</span></td>
+            <td><button class="secondary" onclick="openDecision('${c.case_id}','${c.status}')">اتخاذ قرار</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openDecision(caseId, status) {
+      selectedCaseId = caseId;
+      document.getElementById('decCaseId').textContent = caseId;
+      document.getElementById('decStatus').value = status === 'DECIDED' ? 'DECIDED' : 'UNDER_REVIEW';
+      document.getElementById('decisionCard').classList.remove('hidden');
+    }
+
+    async function saveDecision() {
+      const token = localStorage.getItem(DISC_TOKEN_KEY);
+      const data = await apiPost({
+        action: 'update_disciplinary_case',
+        token,
+        case_id: selectedCaseId,
+        status: document.getElementById('decStatus').value,
+        committee_decision: document.getElementById('decText').value.trim(),
+        notes: document.getElementById('decNotes').value.trim()
+      });
+      if (data.ok) {
+        document.getElementById('decisionCard').classList.add('hidden');
+        loadCases();
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem(DISC_TOKEN_KEY);
+      localStorage.removeItem(DISC_USER_KEY);
+      location.reload();
+    }
+
+    document.getElementById('apiUrlInput').value = localStorage.getItem(API_KEY) || DEFAULT_API_URL;
+    if (new URLSearchParams(location.search).get('setup') === '1') { const f = document.getElementById('apiUrlField'); if (f) f.classList.remove('hidden'); }
+    const savedUser = localStorage.getItem(DISC_USER_KEY);
+    if (localStorage.getItem(DISC_TOKEN_KEY) && savedUser) {
+      enterApp(JSON.parse(savedUser));
+    }
+  </script>
 </body>
 </html>

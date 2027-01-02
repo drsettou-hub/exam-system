@@ -3,503 +3,895 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>نظام إدارة الامتحانات — معهد التكنولوجيا</title>
+  <title>منظومة إدارة الامتحانات — معهد التكنولوجيا | جامعة قاصدي مرباح ورقلة</title>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
-    :root { --bg:#0f172a; --card:#1e293b; --txt:#f8fafc; --acc:#38bdf8; --ok:#22c55e; --warn:#f59e0b; --err:#ef4444; --line:#334155; }
-    * { box-sizing:border-box; font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif; }
-    body { margin:0; background:var(--bg); color:var(--txt); }
-    header { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; padding:12px 18px; background:#020617; border-bottom:1px solid var(--line); }
-    .badge { padding:4px 10px; border-radius:999px; font-size:12px; background:#1e293b; border:1px solid #475569; color:#fff; text-decoration:none; }
-    .online { color:var(--ok); border-color:var(--ok); } .offline { color:var(--warn); border-color:var(--warn); }
-    main { max-width:1360px; margin:16px auto; padding:0 14px; }
-    .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
-    .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
-    input, select, button { padding:9px 12px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:var(--txt); font-size:13px; }
-    button { cursor:pointer; background:#0284c7; border:none; font-weight:600; }
-    button.ok { background:#16a34a; } button.warn { background:#d97706; } button.err { background:#dc2626; } button.ghost { background:#334155; }
-    table { width:100%; border-collapse:collapse; margin-top:10px; font-size:13px; }
-    th, td { border:1px solid var(--line); padding:8px; text-align:right; }
-    th { background:#0f172a; }
-    .hidden { display:none !important; }
-    .desk-result { margin-top:10px; padding:10px 12px; border-radius:10px; background:#0f172a; border:1px solid var(--line); font-weight:700; }
-    .err-box { background:#450a0a; border:1px solid #ef4444; color:#fecaca; padding:8px 12px; border-radius:8px; font-size:13px; font-weight:600; }
-    .pass-wrap { display:flex; gap:6px; align-items:center; }
-    .pass-wrap input { flex:1; min-width:140px; }
+    :root {
+      --navy: #0f2c59;
+      --slate: #1e3a5f;
+      --teal: #0d9488;
+      --green: #16a34a;
+      --amber: #d97706;
+      --red: #dc2626;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+    * { box-sizing: border-box; font-family: 'Cairo', 'Tajawal', 'Segoe UI', Tahoma, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    .hidden { display: none !important; }
 
-    #printSheet { display:none; background:#fff; color:#000; padding:14mm; }
-    .pdf-head { text-align:center; line-height:1.5; font-weight:700; font-size:13px; margin-bottom:10px; }
-    .pdf-meta { width:100%; border-collapse:collapse; margin-bottom:10px; font-size:12px; }
+    /* شاشة الدخول الموحدة */
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(135deg, #0f2c59, #1e3a5f);
+    }
+    .login-card {
+      background: #fff;
+      width: 100%;
+      max-width: 440px;
+      border-radius: 18px;
+      padding: 30px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.28);
+    }
+    .login-card h1 { margin: 0 0 6px; font-size: 1.4rem; color: var(--navy); }
+    .login-card p { margin: 0 0 18px; color: var(--muted); font-size: 0.9rem; }
+    .error-banner {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-weight: 700; margin-bottom: 5px; font-size: 0.88rem; color: var(--slate); }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 15px;
+      font-weight: 800;
+      cursor: pointer;
+      font-size: 0.9rem;
+      background: var(--navy);
+      color: #fff;
+    }
+    button.secondary { background: #e2e8f0; color: var(--text); }
+    button.teal { background: var(--teal); }
+    button.green { background: var(--green); }
+    button.amber { background: var(--amber); }
+    button.red { background: var(--red); }
+
+    header {
+      background: var(--navy);
+      color: #fff;
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    header h2 { margin: 0; font-size: 1.15rem; }
+    .header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .queue-badge { background: var(--amber); color: #fff; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 800; }
+
+    nav.tabs {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 0 16px;
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+    }
+    nav.tabs button {
+      background: transparent;
+      color: var(--muted);
+      border-radius: 0;
+      padding: 13px 16px;
+      border-bottom: 3px solid transparent;
+      white-space: nowrap;
+    }
+    nav.tabs button.active {
+      color: var(--navy);
+      border-bottom-color: var(--teal);
+      background: #f8fafc;
+    }
+
+    main { max-width: 1280px; margin: 18px auto; padding: 0 16px; }
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      border: 1px solid #e2e8f0;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+    .kpi {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+    }
+    .kpi .val { font-size: 1.7rem; font-weight: 900; color: var(--navy); }
+    .kpi .lbl { font-size: 0.83rem; color: var(--muted); font-weight: 700; }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { padding: 9px 8px; border-bottom: 1px solid #e2e8f0; text-align: center; font-size: 0.9rem; }
+    th { background: #f8fafc; color: var(--navy); font-weight: 800; }
+
+    .alert-ok { background: #dcfce7; color: #166534; padding: 11px 14px; border-radius: 10px; font-weight: 700; margin-top: 12px; }
+    .alert-err { background: #fee2e2; color: #991b1b; padding: 11px 14px; border-radius: 10px; font-weight: 700; margin-top: 12px; }
+    .alert-warn { background: #fef3c7; color: #92400e; padding: 11px 14px; border-radius: 10px; font-weight: 700; margin-top: 12px; }
+    .debt-badge { background: #fef3c7; color: #92400e; padding: 2px 8px; border-radius: 6px; font-size: 0.8rem; font-weight: 800; }
+
+    /* تنسيق الطباعة الرسمي A4 */
+    .print-sheet { background: #fff; padding: 20mm 15mm; border: 1px solid #cbd5e1; border-radius: 8px; }
+    .print-header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 14px; }
+    .print-header p { margin: 2px 0; font-weight: 800; font-size: 1.05rem; }
+    .print-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; background: #f8fafc; padding: 10px 14px; border: 1px solid #000; margin-bottom: 14px; font-weight: 700; font-size: 0.95rem; }
+    .print-table th, .print-table td { border: 1px solid #000; padding: 8px; }
+    .sig-footer { margin-top: 30px; display: flex; justify-content: space-between; font-weight: 800; }
+
     @media print {
-      body * { visibility:hidden; }
-      #printSheet, #printSheet * { visibility:visible; }
-      #printSheet { display:block; position:fixed; inset:0; width:210mm; min-height:297mm; direction:rtl; }
-      #printSheet th, #printSheet td { border:1px solid #000; color:#000; background:#fff; padding:6px; font-size:11px; }
+      body { background: #fff; }
+      header, nav.tabs, .no-print, #loginView { display: none !important; }
+      main { margin: 0; padding: 0; max-width: 100%; }
+      .card { border: none; box-shadow: none; padding: 0; }
+      .print-sheet { border: none; padding: 8mm; }
+      @page { size: A4 portrait; margin: 10mm; }
     }
   </style>
 </head>
 <body>
-<header>
-  <div class="row">
-    <strong>نظام الامتحانات — ورقلة</strong>
-    <span id="netBadge" class="badge offline">غير متصل</span>
-    <span id="queueBadge" class="badge">طابور: 0</span>
-    <span id="userBadge" class="badge hidden"></span>
-  </div>
-  <div class="row">
-    <a href="./display.html" target="_blank" class="badge">شاشة العرض</a>
-    <a href="./guard.html" target="_blank" class="badge">واجهة الحارس</a>
-    <a href="./disciplinary.html" id="discLink" class="badge hidden">المجلس التأديبي</a>
-    <button id="syncBtn" class="ok">مزامنة الآن</button>
-    <button id="logoutBtn" class="err hidden">خروج</button>
-  </div>
-</header>
 
-<main>
-  <section id="loginCard" class="card" style="max-width:440px;margin:40px auto;">
-    <h3 style="margin-top:0;">تسجيل الدخول</h3>
-    <div class="row" style="flex-direction:column;align-items:stretch;">
-      <input id="loginUser" placeholder="اسم المستخدم" autocomplete="username" />
-      <div class="pass-wrap">
-        <input id="loginPass" type="password" placeholder="كلمة المرور" autocomplete="current-password" />
-        <button type="button" class="ghost" onclick="togglePass('loginPass', this)">إظهار</button>
+  <!-- شاشة الدخول الموحدة (admin_token / admin_user فقط) -->
+  <section id="loginView" class="login-wrap">
+    <div class="login-card">
+      <h1>منظومة إدارة الامتحانات</h1>
+      <p>معهد التكنولوجيا — جامعة قاصدي مرباح ورقلة (الإدارة ومكتب الامتحان)</p>
+      <div id="loginError" class="error-banner hidden"></div>
+      <div class="field hidden" id="apiUrlField">
+        <label>رابط Google Apps Script (Web App URL)</label>
+        <input type="text" id="apiUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
       </div>
-      <button id="loginBtn">دخول</button>
-      <div id="loginError" class="err-box hidden"></div>
-    </div>
-  </section>
-
-  <section id="appView" class="hidden">
-    <div class="card row">
-      <label>الفترة:
-        <select id="periodSelect">
-          <option value="morning">صباحية</option>
-          <option value="evening">مسائية</option>
-        </select>
-      </label>
-      <label>الامتحان:
-        <select id="slotSelect">
-          <option value="1">الامتحان الأول</option>
-          <option value="2">الامتحان الثاني</option>
-        </select>
-      </label>
-      <label><input type="checkbox" id="shiftCheck" /> مُزاح</label>
-      <span id="contextInfo" class="badge">المقياس: - | القاعة: -</span>
-      <button id="startExamBtn" class="ok">بدء الامتحان وقفل المقاعد</button>
-    </div>
-
-    <div class="card row">
-      <strong>تصفية وطباعة ورقة الإمضاء PDF:</strong>
-      <label>القاعة:
-        <select id="printRoomSelect"><option value="">كل القاعات</option></select>
-      </label>
-      <label id="printGroupWrap" class="hidden">الفوج / التخصص:
-        <select id="printGroupSelect"><option value="">الكل</option></select>
-      </label>
-      <button id="printBtn" class="warn">طباعة ورقة الإمضاء PDF / A4</button>
-    </div>
-
-    <div id="deskPanel" class="card hidden">
-      <h3 style="margin-top:0;">مكتب الهواتف (سريع — بدون اختيار امتحان عند المسح)</h3>
-      <div class="row">
-        <input id="rfidInput" placeholder="امسح RFID أو اكتب رقم التسجيل" style="min-width:280px;" autofocus />
-        <button id="depositBtn" class="ok">إيداع هاتف + مقعد</button>
-        <button id="returnBtn" class="warn">استرجاع هاتف (أي عون)</button>
-        <button id="noPhoneBtn" class="ghost">حاضر - بدون هاتف</button>
+      <div class="field">
+        <label>اسم المستخدم</label>
+        <input type="text" id="usernameInput" placeholder="admin أو desk1" />
       </div>
-      <div id="deskFeedback" class="desk-result">جاهز.</div>
-    </div>
-
-    <div id="adminPanel" class="card hidden">
-      <h3 style="margin-top:0;">الإدارة العامة والإحصائيات</h3>
-      <div id="adminStats" class="row" style="margin-bottom:12px;"></div>
-      <div class="row" style="margin-bottom:12px;">
-        <input type="file" id="excelFile" accept=".xlsx,.csv" />
-        <button id="importBtn">استيراد Excel</button>
-      </div>
-      <div class="row" style="margin-bottom:10px;">
-        <input id="uName" placeholder="اسم المستخدم (مثال: salle1 أو guard)" />
-        <input id="uFull" placeholder="الاسم الكامل" />
-        <div class="pass-wrap">
-          <input id="uPass" type="password" placeholder="كلمة المرور" />
-          <button type="button" class="ghost" onclick="togglePass('uPass', this)">إظهار</button>
+      <div class="field">
+        <label>كلمة المرور</label>
+        <div style="display:flex; gap:6px;">
+          <input type="password" id="passwordInput" placeholder="••••••" />
+          <button type="button" class="secondary" onclick="togglePw()" style="white-space:nowrap">إظهار / إخفاء</button>
         </div>
-        <select id="uRole">
-          <option value="desk">desk (مكتب)</option>
-          <option value="supervisor">supervisor (قاعة/حارس)</option>
-          <option value="admin">admin (مدير)</option>
-        </select>
-        <input id="uBoxes" placeholder="العلب (A,B)" style="width:120px;" />
-        <button id="saveUserBtn" class="ok">حفظ الحساب</button>
-        <button id="refreshUsersBtn" class="ghost">تحديث الحسابات</button>
       </div>
-      <table>
-        <thead>
-          <tr><th>اسم المستخدم</th><th>الاسم الكامل</th><th>الدور</th><th>العلب</th><th>الحالة</th><th>إجراء</th></tr>
-        </thead>
-        <tbody id="usersBody"></tbody>
-      </table>
-    </div>
-
-    <div class="card">
-      <table>
-        <thead><tr><th>م</th><th>الاسم واللقب</th><th>رقم التسجيل</th><th>الفوج/التخصص</th><th>القاعة</th><th>رقم المقعد</th><th>الحالة</th></tr></thead>
-        <tbody id="rosterBody"></tbody>
-      </table>
+      <button style="width:100%" onclick="doLogin()">تسجيل الدخول</button>
+      <div style="margin-top:16px; display:flex; gap:8px; justify-content:center; font-size:0.85rem;">
+        <a href="display.html" target="_blank">شاشة العرض</a> |
+        <a href="guard.html" target="_blank">واجهة الحارس</a> |
+        <a href="disciplinary.html" target="_blank">لجنة الانضباط</a>
+      </div>
     </div>
   </section>
-</main>
 
-<div id="printSheet">
-  <div class="pdf-head">
-    وزارة التعليم العالي والبحث العلمي<br />
-    جامعة قاصدي مرباح ورقلة<br />
-    معهد التكنولوجيا
-  </div>
-  <table class="pdf-meta">
-    <tbody>
-      <tr>
-        <td><b>القاعة:</b> <span id="pRoom"></span></td>
-        <td><b>عدد الطلبة:</b> <span id="pCount"></span></td>
-        <td><b>المقياس:</b> <span id="pModule"></span> <span id="pShift"></span></td>
-        <td><b>مسؤول المقياس:</b> <span id="pLecturer"></span></td>
-      </tr>
-    </tbody>
-  </table>
-  <table>
-    <thead><tr><th>م</th><th>الاسم واللقب</th><th>رقم المقعد</th><th>الإمضاء</th></tr></thead>
-    <tbody id="pBody"></tbody>
-  </table>
-  <div style="margin-top:18px;display:flex;justify-content:space-between;font-size:13px;">
-    <span>الحارس: .................................</span>
-    <span>الإمضاء: .................................</span>
-  </div>
-</div>
+  <!-- التطبيق الرئيسي -->
+  <section id="appView" class="hidden">
+    <header>
+      <div>
+        <h2>معهد التكنولوجيا — جامعة قاصدي مرباح ورقلة</h2>
+        <small id="userBanner"></small>
+      </div>
+      <div class="header-actions">
+        <span id="queueBadge" class="queue-badge hidden">طابور غير متزامن: 0</span>
+        <button class="teal" onclick="syncOfflineQueue()">مزامنة الطابور</button>
+        <a href="display.html" target="_blank" style="color:#fff;font-weight:700;text-decoration:none;font-size:0.9rem;">شاشة العرض ↗</a>
+        <button class="secondary" onclick="logout()">خروج</button>
+      </div>
+    </header>
 
-<script>
-const API_URL = 'https://script.google.com/macros/s/AKfycbx-dmtzEZ9N6jEgFagxunC3yFfWCixlVpMEvjSUoakpMWIa2redRfxd_Gj8Sm9Cde-XUQ/exec';
-const DEVICE_ID = localStorage.getItem('dev_id') || (localStorage.setItem('dev_id', 'dev-' + Math.random().toString(36).slice(2,9)), localStorage.getItem('dev_id'));
-const state = {
-  token: localStorage.getItem('token') || '',
-  user: JSON.parse(localStorage.getItem('user') || 'null'),
-  db: JSON.parse(localStorage.getItem('db') || '{"exams":[],"students":[],"enrollments":[],"rooms":[],"boxes":[],"phone_logs":[],"seats":[]}'),
-  queue: JSON.parse(localStorage.getItem('queue') || '[]'),
-  selectedStudentId: '',
-  scanTimer: null,
-  usersList: []
-};
+    <nav class="tabs no-print">
+      <button class="active" data-tab="desk" onclick="switchTab('desk')">مكتب الامتحان (المسح والهواتف)</button>
+      <button data-tab="exams" onclick="switchTab('exams')">الجلسات والامتحانات</button>
+      <button data-tab="stats" onclick="switchTab('stats')">الإحصائيات الحية</button>
+      <button data-tab="print" onclick="switchTab('print')">ورقة الإمضاء PDF / A4</button>
+      <button data-tab="report" onclick="switchTab('report')">التقرير النهائي</button>
+      <button data-tab="users" onclick="switchTab('users')" id="usersTabBtn">الحسابات (Admin)</button>
+      <button data-tab="import" onclick="switchTab('import')" id="importTabBtn">استيراد Excel</button>
+    </nav>
 
-window.togglePass = (id, btn) => {
-  const inp = document.getElementById(id);
-  const show = inp.type === 'password';
-  inp.type = show ? 'text' : 'password';
-  btn.textContent = show ? 'إخفاء' : 'إظهار';
-};
+    <main>
+      <!-- 1. مكتب الامتحان -->
+      <section id="tab-desk" class="tab-panel">
+        <div class="card">
+          <h3 style="margin-top:0">سياق الفترة والخانة (يُختار مرة واحدة للسرعة الميدانية)</h3>
+          <div class="grid-4">
+            <div class="field">
+              <label>التاريخ</label>
+              <input type="date" id="ctxDate" />
+            </div>
+            <div class="field">
+              <label>الفترة</label>
+              <select id="ctxPeriod">
+                <option value="morning">صباحية</option>
+                <option value="evening">مسائية</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>الخانة</label>
+              <select id="ctxSlot">
+                <option value="1">الامتحان الأول</option>
+                <option value="2">الامتحان الثاني</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>حالة التوقيت</label>
+              <select id="ctxShifted">
+                <option value="false">عادي</option>
+                <option value="true">مُزاح</option>
+              </select>
+            </div>
+          </div>
+        </div>
 
-function getActiveExam() {
-  const period = document.getElementById('periodSelect').value;
-  const slot = String(document.getElementById('slotSelect').value);
-  const exams = state.db.exams || [];
-  return exams.find(e => String(e.session_period || 'morning') === period && String(e.slot_order || '1') === slot) || exams[0] || null;
-}
+        <div class="card">
+          <h3 style="margin-top:0">إدخال الطالب (مسح RFID / رقم التسجيل / الاسم)</h3>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <input type="text" id="scanInput" placeholder="امسح البطاقة أو اكتب رقم التسجيل أو الاسم..." style="flex:1; min-width:240px; font-size:1.1rem; padding:12px;" onkeypress="if(event.key==='Enter') lookupStudent()" />
+            <button onclick="lookupStudent()">بحث ومطابقة</button>
+            <button class="green" onclick="deskDepositPhone()">إيداع هاتف + مقعد</button>
+            <button class="teal" onclick="deskMarkNoPhone()">حاضر - بدون هاتف</button>
+            <button class="amber" onclick="deskReturnPhone()">استرجاع هاتف عابر</button>
+          </div>
+          <div id="deskResult"></div>
+        </div>
+      </section>
 
-function seededRand(seedStr) {
-  let h = 2166136261;
-  for (let i = 0; i < seedStr.length; i++) { h ^= seedStr.charCodeAt(i); h = Math.imul(h, 16777619); }
-  let a = h >>> 0;
-  return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-}
+      <!-- 2. الجلسات والامتحانات -->
+      <section id="tab-exams" class="tab-panel hidden">
+        <div class="card" style="overflow-x:auto">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <h3 style="margin:0">إدارة الامتحانات (بدء الامتحان / الإغلاق / الأرشفة / إعادة التوزيع)</h3>
+            <button class="secondary" onclick="loadExams()">تحديث القائمة</button>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>المقياس</th>
+                <th>القاعة</th>
+                <th>التخصص / المستوى</th>
+                <th>الفترة / الخانة</th>
+                <th>الإزاحة</th>
+                <th>الحالة</th>
+                <th>وقت البداية الفعلي</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="examsBody"></tbody>
+          </table>
+          <div id="examsMsg"></div>
+        </div>
+      </section>
 
-function ensureSeat(exam, studentId, forceRedraw = false) {
-  const idx = (state.db.seats || []).findIndex(s => String(s.exam_id) === String(exam.exam_id) && String(s.student_id) === String(studentId));
-  if (idx >= 0 && !forceRedraw && state.db.seats[idx].seat_no) return state.db.seats[idx];
-  const room = idx >= 0 ? (state.db.seats[idx].room || exam.room) : exam.room;
-  const cap = Math.max(Number((state.db.rooms || []).find(r => String(r.room_name) === String(room))?.capacity || 40), 25);
-  const used = new Set((state.db.seats || []).filter(s => String(s.exam_id) === String(exam.exam_id) && String(s.student_id) !== String(studentId)).map(s => String(s.seat_no)));
-  const seed = `${exam.exam_id}::${studentId}::${Date.now()}::${Math.random()}`;
-  const rand = seededRand(seed);
-  let seatNo = `${room}-01`;
-  for (let i = 0; i < cap * 3; i++) {
-    const candidate = `${room}-${String(Math.floor(rand() * cap) + 1).padStart(2, '0')}`;
-    if (!used.has(candidate)) { seatNo = candidate; break; }
-  }
-  const rec = { exam_id: exam.exam_id, student_id: studentId, room, seat_no: seatNo, draw_seed: seed };
-  if (idx >= 0) state.db.seats[idx] = rec; else state.db.seats.push(rec);
-  enqueue({ type: 'seat_draw', ...rec });
-  return rec;
-}
+      <!-- 3. الإحصائيات الحية -->
+      <section id="tab-stats" class="tab-panel hidden">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="margin:0">إحصائيات المدير العام والمؤشرات التشغيلية</h3>
+            <button class="secondary" onclick="loadStats()">تحديث فوري</button>
+          </div>
+          <div class="grid-4" style="margin-top:14px;" id="statsTotals"></div>
+          <div class="grid-4" style="margin-top:12px;" id="statsKpis"></div>
+        </div>
+        <div class="card" style="overflow-x:auto">
+          <h3 style="margin-top:0">الجدول التفصيلي حسب (القاعة | التخصص/الفوج | المستوى)</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>القاعة</th>
+                <th>التخصص / الفوج</th>
+                <th>المستوى</th>
+                <th>المقياس</th>
+                <th>المسجلون</th>
+                <th>مودع</th>
+                <th>مسترجع</th>
+                <th>بدون هاتف</th>
+                <th>الحاضرون</th>
+                <th>الحالة</th>
+              </tr>
+            </thead>
+            <tbody id="statsBody"></tbody>
+          </table>
+        </div>
+      </section>
 
-async function sha256(str) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
-  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
-}
-function saveLocal() {
-  localStorage.setItem('db', JSON.stringify(state.db));
-  localStorage.setItem('queue', JSON.stringify(state.queue));
-  document.getElementById('queueBadge').textContent = 'طابور: ' + state.queue.length;
-  const nb = document.getElementById('netBadge');
-  nb.textContent = navigator.onLine ? 'متصل' : 'غير متصل';
-  nb.className = 'badge ' + (navigator.onLine ? 'online' : 'offline');
-}
-function enqueue(ev) { ev.event_id = ev.event_id || crypto.randomUUID(); ev.client_ts = Date.now(); state.queue.push(ev); saveLocal(); if (navigator.onLine) syncNow(); }
-async function postApi(body) { const r = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(body) }); return r.json(); }
+      <!-- 4. طباعة ورقة الإمضاء PDF / A4 -->
+      <section id="tab-print" class="tab-panel hidden">
+        <div class="card no-print">
+          <div class="grid-4">
+            <div class="field">
+              <label>اختر القاعة أولاً</label>
+              <input type="text" id="printRoom" placeholder="مثال: A1" />
+            </div>
+            <div class="field">
+              <label>الفترة</label>
+              <select id="printPeriod">
+                <option value="">الكل</option>
+                <option value="morning">صباحية</option>
+                <option value="evening">مسائية</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>الخانة</label>
+              <select id="printSlot">
+                <option value="">الكل</option>
+                <option value="1">الأول</option>
+                <option value="2">الثاني</option>
+              </select>
+            </div>
+            <div class="field" id="printGroupWrap">
+              <label>الفوج / التخصص (في القاعات المشتركة)</label>
+              <select id="printGroup">
+                <option value="ALL">الكل</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex; gap:10px;">
+            <button onclick="loadSignatureSheet()">تحميل ورقة الإمضاء</button>
+            <button class="teal" onclick="syncThenPrint()">مزامنة وطباعة PDF / A4</button>
+          </div>
+        </div>
 
-async function syncNow() {
-  if (!navigator.onLine || !state.token || !state.queue.length) return;
-  const batch = state.queue.slice();
-  const res = await postApi({ action:'sync', token:state.token, device_id:DEVICE_ID, events:batch });
-  if (res.ok) {
-    const done = new Set((res.results||[]).filter(x => ['applied','deduped'].includes(x.status)).map(x => x.event_id));
-    state.queue = state.queue.filter(e => !done.has(e.event_id));
-    saveLocal();
-    await pullBootstrap();
-  }
-}
+        <div id="printArea" class="print-sheet hidden">
+          <div class="print-header">
+            <p>الجمهورية الجزائرية الديمقراطية الشعبية</p>
+            <p>وزارة التعليم العالي والبحث العلمي</p>
+            <p>جامعة قاصدي مرباح ورقلة — معهد التكنولوجيا</p>
+            <h3 style="margin:8px 0 0;">ورقة إمضاء حضور الطلبة في الامتحان</h3>
+          </div>
+          <div class="print-meta" id="printMeta"></div>
+          <table class="print-table">
+            <thead>
+              <tr>
+                <th style="width:60px">م</th>
+                <th>الاسم واللقب</th>
+                <th style="width:120px">رقم المقعد</th>
+                <th style="width:180px">الإمضاء</th>
+              </tr>
+            </thead>
+            <tbody id="printBody"></tbody>
+          </table>
+          <div class="sig-footer">
+            <span>توقيع الحارس / المراقب: ..............................</span>
+            <span>التاريخ: <span id="printDateSpan"></span></span>
+          </div>
+        </div>
+      </section>
 
-async function pullBootstrap() {
-  if (!navigator.onLine || !state.token) return;
-  const r = await fetch(`${API_URL}?action=bootstrap&token=${encodeURIComponent(state.token)}`);
-  const d = await r.json();
-  if (d.ok && d.data) { state.db = d.data; saveLocal(); renderAll(); }
-}
+      <!-- 5. التقرير النهائي بعد الإغلاق -->
+      <section id="tab-report" class="tab-panel hidden">
+        <div class="card no-print">
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <input type="text" id="reportExamId" placeholder="أدخل معرف الامتحان (Exam ID)" style="max-width:280px" />
+            <button onclick="loadFinalReport()">عرض التقرير النهائي</button>
+            <button class="teal" onclick="window.print()">طباعة التقرير</button>
+          </div>
+        </div>
+        <div id="reportContainer" class="card hidden"></div>
+      </section>
 
-async function loadUsersList() {
-  if (!navigator.onLine || state.user?.role !== 'admin') return;
-  const res = await postApi({ action: 'list_users', token: state.token });
-  if (!res.ok) return;
-  state.usersList = res.users || [];
-  usersBody.innerHTML = state.usersList.map(u => `
-    <tr>
-      <td><b>${u.username}</b></td>
-      <td>${u.full_name || '-'}</td>
-      <td>${u.role}</td>
-      <td>${u.assigned_boxes || '-'}</td>
-      <td>${u.active ? 'مفعّل' : 'موقوف'}</td>
-      <td><button type="button" class="ghost" onclick="editUser('${u.username}')">تعديل</button></td>
-    </tr>
-  `).join('');
-}
+      <!-- 6. إدارة الحسابات (Admin) -->
+      <section id="tab-users" class="tab-panel hidden">
+        <div class="card">
+          <h3 style="margin-top:0">إضافة / تعديل حساب (يدعم حساب guard موحّد أو حسابات مشتركة للقاعات)</h3>
+          <div class="grid-4">
+            <div class="field"><label>اسم المستخدم</label><input type="text" id="uUsername" /></div>
+            <div class="field"><label>الاسم الكامل</label><input type="text" id="uFullName" /></div>
+            <div class="field"><label>كلمة المرور (تُترك فارغة عند عدم التعديل)</label><input type="password" id="uPassword" /></div>
+            <div class="field">
+              <label>الدور</label>
+              <select id="uRole">
+                <option value="guard">حارس / مراقب (guard)</option>
+                <option value="desk">عون مكتب (desk)</option>
+                <option value="committee">لجنة انضباط (committee)</option>
+                <option value="admin">مدير عام (admin)</option>
+              </select>
+            </div>
+            <div class="field"><label>نطاق القاعة (ALL أو A1)</label><input type="text" id="uScope" value="ALL" /></div>
+          </div>
+          <button onclick="saveUser()">حفظ الحساب</button>
+          <div id="usersMsg"></div>
+        </div>
+        <div class="card" style="overflow-x:auto">
+          <h3 style="margin-top:0">الحسابات المحفوظة (list_users)</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>المستخدم</th>
+                <th>الاسم الكامل</th>
+                <th>الدور</th>
+                <th>نطاق القاعة</th>
+                <th>الحالة</th>
+                <th>آخر دخول</th>
+                <th>إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="usersBody"></tbody>
+          </table>
+        </div>
+      </section>
 
-window.editUser = (username) => {
-  const u = state.usersList.find(x => x.username === username);
-  if (!u) return;
-  uName.value = u.username;
-  uFull.value = u.full_name || '';
-  uRole.value = u.role || 'desk';
-  uBoxes.value = u.assigned_boxes || '';
-  uPass.value = '';
-};
+      <!-- 7. استيراد ملف Excel -->
+      <section id="tab-import" class="tab-panel hidden">
+        <div class="card">
+          <h3 style="margin-top:0">استيراد ملف Excel (الأوراق: Exams, Students, Enrollments, Rooms, Boxes)</h3>
+          <p style="color:var(--muted); font-size:0.9rem;">
+            يقرأ النظام أوراق Excel مباشرةً ويدعم أولوية التفويج (<code>sub_group_override</code> ثم <code>sub_group</code>)، بالإضافة إلى <code>session_period</code> و<code>slot_order</code> و<code>shifted</code>.
+          </p>
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <input type="file" id="excelFileInput" accept=".xlsx,.xls" style="max-width:340px" />
+            <button class="green" onclick="importExcelFile()">رفع واستيراد البيانات إلى Google Sheets</button>
+          </div>
+          <div id="importMsg"></div>
+        </div>
+      </section>
+    </main>
+  </section>
 
-function findStudent(q) {
-  const s = String(q || '').trim().toLowerCase();
-  if (!s) return null;
-  return (state.db.students || []).find(x => String(x.rfid_uid||'').toLowerCase()===s || String(x.reg_no||'').toLowerCase()===s || `${x.last_name} ${x.first_name}`.toLowerCase().includes(s));
-}
+  <script>
+    // مفاتيح تخزين مستقلة تماماً عن guard.html و disciplinary.html
+    const ADMIN_TOKEN_KEY = 'admin_token';
+    const ADMIN_USER_KEY = 'admin_user';
+    const API_KEY = 'exam_api_url';
+    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwrob6aP4a9Gup8wraQb8VaQtGqVghmDWpanbNlhaKUC8VkfeeFMNfZ9mk-0dwV04-bjg/exec';
+    const QUEUE_KEY = 'offline_queue_v2';
 
-function allocateSlot(examId) {
-  const allowed = state.user?.assigned_boxes?.length ? state.user.assigned_boxes : (state.db.boxes||[]).map(b => b.box_letter);
-  const used = new Set((state.db.phone_logs||[]).filter(l => String(l.exam_id)===String(examId) && l.status==='deposited' && l.box_slot).map(l => String(l.box_slot)));
-  for (const letter of allowed) {
-    const count = Number((state.db.boxes||[]).find(b => String(b.box_letter)===String(letter))?.slots_count || 30);
-    for (let i = 1; i <= count; i++) { const slot = `${letter}-${i}`; if (!used.has(slot)) return slot; }
-  }
-  return null;
-}
+    let currentUser = null;
 
-function buildRowsForActiveExam() {
-  const ex = getActiveExam();
-  if (!ex) return { ex: null, rows: [] };
-  const stMap = new Map((state.db.students||[]).map(s => [String(s.student_id), s]));
-  const seatMap = new Map((state.db.seats||[]).map(s => [`${s.exam_id}::${s.student_id}`, s]));
-  const logMap = new Map();
-  (state.db.phone_logs||[]).sort((a,b) => Number(a.client_ts||0)-Number(b.client_ts||0)).forEach(l => logMap.set(`${l.exam_id}::${l.student_id}`, l));
-
-  const rows = (state.db.enrollments||[]).filter(en => String(en.module)===String(ex.module)).map(en => {
-    const st = stMap.get(String(en.student_id)); if (!st) return null;
-    const ov = seatMap.get(`${ex.exam_id}::${st.student_id}`);
-    const log = logMap.get(`${ex.exam_id}::${st.student_id}`) || { status:'pending' };
-    const grp = String(en.sub_group_override || st.specialty || st.level_track || ex.sub_group || '').trim();
-    return { student_id:st.student_id, reg_no:st.reg_no, name:`${st.last_name} ${st.first_name}`, group:grp, room:ov?.room||ex.room||'غير محدد', seat:ov?.seat_no||'', status:log.status };
-  }).filter(Boolean);
-  return { ex, rows };
-}
-
-function updatePrintFilters(rows) {
-  const rSel = document.getElementById('printRoomSelect'), prevR = rSel.value;
-  const rooms = [...new Set(rows.map(r => r.room).filter(Boolean))];
-  rSel.innerHTML = '<option value="">كل القاعات</option>' + rooms.map(r => `<option value="${r}">${r}</option>`).join('');
-  if (prevR && rooms.includes(prevR)) rSel.value = prevR;
-
-  const chosenRoom = rSel.value;
-  const roomRows = chosenRoom ? rows.filter(r => r.room === chosenRoom) : rows;
-  const groups = [...new Set(roomRows.map(r => r.group).filter(Boolean))];
-  const gWrap = document.getElementById('printGroupWrap'), gSel = document.getElementById('printGroupSelect'), prevG = gSel.value;
-  if (groups.length > 1) {
-    gWrap.classList.remove('hidden');
-    gSel.innerHTML = '<option value="">الكل</option>' + groups.map(g => `<option value="${g}">${g}</option>`).join('');
-    if (prevG && groups.includes(prevG)) gSel.value = prevG;
-  } else {
-    gWrap.classList.add('hidden');
-    gSel.innerHTML = '<option value="">الكل</option>';
-  }
-}
-
-function renderAll() {
-  if (!state.user) return;
-  loginCard.classList.add('hidden'); appView.classList.remove('hidden'); logoutBtn.classList.remove('hidden');
-  discLink.classList.toggle('hidden', state.user.role !== 'admin');
-  userBadge.classList.remove('hidden'); userBadge.textContent = `${state.user.full_name} (${state.user.role})`;
-  deskPanel.classList.toggle('hidden', !['desk','supervisor','admin'].includes(state.user.role));
-  adminPanel.classList.toggle('hidden', state.user.role !== 'admin');
-
-  const { ex, rows } = buildRowsForActiveExam();
-  contextInfo.textContent = ex ? `المقياس: ${ex.module} | القاعة: ${ex.room}` : 'المقياس: - | القاعة: -';
-  if (ex) shiftCheck.checked = String(ex.shifted).toLowerCase() === 'true';
-
-  updatePrintFilters(rows);
-
-  if (state.user.role === 'admin' && ex) {
-    const total = rows.length;
-    let deposited = 0, noPhone = 0, returned = 0, pending = 0;
-    rows.forEach(r => {
-      if (r.status === 'deposited') deposited++;
-      else if (r.status === 'no_phone') noPhone++;
-      else if (r.status === 'returned') returned++;
-      else pending++;
-    });
-    const compliance = total ? Math.round(((deposited + noPhone + returned) / total) * 100) : 0;
-    adminStats.innerHTML = `
-      <span class="badge">المسجلون: ${total}</span>
-      <span class="badge online">أودعوا: ${deposited}</span>
-      <span class="badge">بدون هاتف: ${noPhone}</span>
-      <span class="badge">مسترجع: ${returned}</span>
-      <span class="badge offline">في الانتظار: ${pending}</span>
-      <span class="badge">الالتزام: ${compliance}%</span>
-    `;
-  }
-
-  const label = { deposited:'سلّم هاتفاً', returned:'مسترجع', no_phone:'بدون هاتف', checked_in:'حاضر', absent:'غائب', pending:'لم يُتحقق' };
-  rosterBody.innerHTML = rows.map((r, i) => `
-    <tr onclick="state.selectedStudentId='${r.student_id}';renderAll();" style="cursor:pointer;${state.selectedStudentId===r.student_id?'background:#1e3a8a':''}">
-      <td>${i+1}</td><td>${r.name}</td><td>${r.reg_no}</td><td>${r.group||'-'}</td><td>${r.room}</td>
-      <td><b>${r.seat||'-'}</b></td><td>${label[r.status]||'لم يُتحقق'}</td>
-    </tr>
-  `).join('');
-}
-
-function handleDeskScan(isReturnOnly = false, isNoPhone = false) {
-  const st = findStudent(rfidInput.value) || (state.db.students||[]).find(s => s.student_id === state.selectedStudentId);
-  if (!st) return alert('لم يتم العثور على الطالب.');
-
-  if (isReturnOnly) {
-    const log = [...(state.db.phone_logs||[])].reverse().find(l => String(l.student_id)===String(st.student_id) && l.status==='deposited');
-    if (!log) return alert('لا يوجد هاتف نشط لهذا الطالب.');
-    log.status = 'returned'; log.return_time = new Date().toISOString(); log.client_ts = Date.now();
-    enqueue({ type:'phone_return', exam_id:log.exam_id, student_id:st.student_id, return_time:log.return_time });
-    saveLocal(); renderAll();
-    deskFeedback.innerHTML = `🔄 تم الاسترجاع للطالب ${st.last_name} ${st.first_name}.`;
-    rfidInput.value = ''; rfidInput.focus();
-    return;
-  }
-
-  const ex = getActiveExam();
-  if (!ex) return alert('لا يوجد امتحان مطابق للفترة والخانة.');
-  const isEnrolled = (state.db.enrollments||[]).some(en => String(en.module)===String(ex.module) && String(en.student_id)===String(st.student_id));
-  if (!isEnrolled) { deskFeedback.innerHTML = `⚠️ الطالب ${st.last_name} ${st.first_name} غير مسجّل في ${ex.module}.`; return; }
-
-  const seat = ensureSeat(ex, st.student_id, false);
-  let slot = '', status = 'no_phone';
-  if (!isNoPhone) {
-    slot = allocateSlot(ex.exam_id);
-    if (!slot) return alert('لا توجد فتحة شاغرة.');
-    status = 'deposited';
-  }
-  const log = { log_id:crypto.randomUUID(), exam_id:ex.exam_id, student_id:st.student_id, box_slot:slot, status, deposit_time:new Date().toISOString(), client_ts:Date.now() };
-  state.db.phone_logs.push(log);
-  enqueue({ type: isNoPhone ? 'supervisor_status' : 'phone_deposit', ...log });
-  saveLocal(); renderAll();
-  deskFeedback.innerHTML = `✅ ${st.last_name} ${st.first_name} — المقعد <b>${seat.seat_no}</b> (${isNoPhone ? 'بدون هاتف' : 'تم الإيداع'}).`;
-  rfidInput.value = ''; rfidInput.focus();
-}
-
-depositBtn.onclick = () => handleDeskScan(false, false);
-returnBtn.onclick = () => handleDeskScan(true, false);
-noPhoneBtn.onclick = () => handleDeskScan(false, true);
-rfidInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); handleDeskScan(false, false); } });
-rfidInput.addEventListener('input', () => { clearTimeout(state.scanTimer); if (findStudent(rfidInput.value)) state.scanTimer = setTimeout(() => handleDeskScan(false, false), 120); });
-
-startExamBtn.onclick = async () => {
-  const ex = getActiveExam(); if (!ex) return;
-  ex.status = 'STARTED'; ex.shifted = shiftCheck.checked;
-  (state.db.enrollments||[]).filter(en => String(en.module)===String(ex.module)).forEach(en => ensureSeat(ex, en.student_id, false));
-  saveLocal(); renderAll();
-  await syncNow();
-  if (navigator.onLine) await postApi({ action:'set_exam_status', token:state.token, exam_id:ex.exam_id, status:'STARTED' });
-};
-
-printBtn.onclick = async () => {
-  if (navigator.onLine && state.queue.length) await syncNow();
-  const { ex, rows } = buildRowsForActiveExam(); if (!ex) return;
-  const rVal = printRoomSelect.value, gVal = printGroupSelect.value;
-  const filtered = rows.filter(r => (!rVal || r.room === rVal) && (!gVal || r.group === gVal));
-  pRoom.textContent = rVal || ex.room || 'متعددة';
-  pCount.textContent = filtered.length;
-  pModule.textContent = `${ex.module}${gVal ? ' — ' + gVal : ''}`;
-  pShift.textContent = shiftCheck.checked ? '[مُزاح]' : '';
-  pLecturer.textContent = ex.lecturer || '-';
-  pBody.innerHTML = filtered.map((r, i) => `<tr><td>${i+1}</td><td>${r.name}</td><td>${r.seat || '-'}</td><td></td></tr>`).join('');
-  window.print();
-};
-
-importBtn.onclick = async () => {
-  const f = excelFile.files[0]; if (!f) return;
-  const wb = XLSX.read(await f.arrayBuffer(), { type:'array' });
-  const j = n => wb.Sheets[n] ? XLSX.utils.sheet_to_json(wb.Sheets[n]) : null;
-  const payload = { exams:j('Exams'), students:j('Students'), enrollments:j('Enrollments'), rooms:j('Rooms'), boxes:j('Boxes') };
-  Object.keys(payload).forEach(k => { if (payload[k]) state.db[k] = payload[k]; });
-  saveLocal(); renderAll();
-  if (navigator.onLine) await postApi({ action:'import_data', token:state.token, payload });
-};
-
-saveUserBtn.onclick = async () => {
-  const res = await postApi({ action:'create_user', token:state.token, user:{
-    username:uName.value.trim(), full_name:uFull.value.trim(), password:uPass.value, role:uRole.value, assigned_boxes:uBoxes.value.trim(), active:true
-  }});
-  if (!res.ok) return alert(res.error);
-  uPass.value = '';
-  alert('تم حفظ الحساب بنجاح.');
-  loadUsersList();
-};
-refreshUsersBtn.onclick = loadUsersList;
-
-loginBtn.onclick = async () => {
-  loginError.classList.add('hidden');
-  try {
-    const res = await postApi({ action:'login', username:loginUser.value.trim(), password_hash:await sha256(loginPass.value) });
-    if (!res.ok) {
-      loginError.textContent = 'خطأ: اسم المستخدم أو كلمة المرور غير صحيحة.';
-      loginError.classList.remove('hidden');
-      return;
+    function getApiUrl() {
+      return localStorage.getItem(API_KEY) || document.getElementById('apiUrlInput').value.trim() || DEFAULT_API_URL;
     }
-    state.token = res.token; state.user = res.user;
-    localStorage.setItem('token', state.token); localStorage.setItem('user', JSON.stringify(state.user));
-    await pullBootstrap();
-    renderAll();
-    if (state.user.role === 'admin') loadUsersList();
-  } catch (e) {
-    loginError.textContent = 'تعذّر الاتصال بالخادم. تحقق من الإنترنت أو رابط النشر.';
-    loginError.classList.remove('hidden');
-  }
-};
 
-logoutBtn.onclick = () => { localStorage.removeItem('token'); localStorage.removeItem('user'); location.reload(); };
-syncBtn.onclick = syncNow;
-['periodSelect','slotSelect','printRoomSelect','printGroupSelect'].forEach(id => document.getElementById(id).onchange = renderAll);
-shiftCheck.onchange = () => { const ex = getActiveExam(); if (ex) { ex.shifted = shiftCheck.checked; saveLocal(); } };
-window.addEventListener('online', () => { saveLocal(); syncNow(); });
-window.addEventListener('offline', saveLocal);
-saveLocal();
-if (state.user) { renderAll(); pullBootstrap(); syncNow(); if (state.user.role === 'admin') loadUsersList(); }
-</script>
+    function togglePw() {
+      const el = document.getElementById('passwordInput');
+      el.type = el.type === 'password' ? 'text' : 'password';
+    }
+
+    function showLoginError(msg) {
+      const box = document.getElementById('loginError');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    async function apiPost(body) {
+      const url = getApiUrl();
+      if (!url) throw new Error('يرجى إدخال رابط Google Apps Script.');
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(body)
+      });
+      return await res.json();
+    }
+
+    function getQueue() {
+      try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); } catch { return []; }
+    }
+    function setQueue(q) {
+      localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
+      const badge = document.getElementById('queueBadge');
+      if (q.length > 0) {
+        badge.textContent = 'طابور غير متزامن: ' + q.length;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+    function enqueueOffline(action, data) {
+      const q = getQueue();
+      q.push({ id: 'Q-' + Date.now(), action, data, created_at: new Date().toISOString() });
+      setQueue(q);
+    }
+
+    async function syncOfflineQueue() {
+      const q = getQueue();
+      if (!q.length) return;
+      const token = localStorage.getItem(ADMIN_TOKEN_KEY);
+      if (!token) return;
+      try {
+        const res = await apiPost({ action: 'sync_queue', token, items: q });
+        if (res.ok) {
+          setQueue([]);
+        }
+      } catch (err) {}
+    }
+
+    async function doLogin() {
+      document.getElementById('loginError').classList.add('hidden');
+      const url = document.getElementById('apiUrlInput').value.trim();
+      if (url) localStorage.setItem(API_KEY, url);
+      const username = document.getElementById('usernameInput').value.trim();
+      const password = document.getElementById('passwordInput').value;
+      if (!username || !password) return showLoginError('يرجى إدخال اسم المستخدم وكلمة المرور.');
+
+      try {
+        const data = await apiPost({
+          action: 'login',
+          username,
+          password,
+          allowed_roles: ['admin', 'desk']
+        });
+        if (!data.ok) return showLoginError(data.message || 'فشل تسجيل الدخول.');
+        localStorage.setItem(ADMIN_TOKEN_KEY, data.token);
+        localStorage.setItem(ADMIN_USER_KEY, JSON.stringify(data.user));
+        enterApp(data.user);
+      } catch (err) {
+        showLoginError('تعذر الاتصال بالخادم. تحقق من الشبكة أو رابط Web App.');
+      }
+    }
+
+    function enterApp(user) {
+      currentUser = user;
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+      document.getElementById('userBanner').textContent = `${user.full_name || user.username} (${user.role})`;
+      if (user.role !== 'admin') {
+        document.getElementById('usersTabBtn').classList.add('hidden');
+        document.getElementById('importTabBtn').classList.add('hidden');
+      }
+      setQueue(getQueue());
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+      document.querySelectorAll('nav.tabs button').forEach((b) => b.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.remove('hidden');
+      document.querySelector(`nav.tabs button[data-tab="${name}"]`).classList.add('active');
+      if (name === 'exams') loadExams();
+      if (name === 'stats') loadStats();
+      if (name === 'users') loadUsers();
+    }
+
+    function deskCtx() {
+      return {
+        exam_date: document.getElementById('ctxDate').value,
+        session_period: document.getElementById('ctxPeriod').value,
+        slot_order: document.getElementById('ctxSlot').value,
+        shifted: document.getElementById('ctxShifted').value === 'true',
+        query: document.getElementById('scanInput').value.trim()
+      };
+    }
+
+    async function lookupStudent() {
+      const token = localStorage.getItem(ADMIN_TOKEN_KEY);
+      const ctx = deskCtx();
+      if (!ctx.query) return;
+      try {
+        const res = await apiPost(Object.assign({ action: 'lookup_student_context', token }, ctx));
+        const box = document.getElementById('deskResult');
+        if (!res.ok) {
+          box.innerHTML = `<div class="alert-err">${res.message}</div>`;
+          return;
+        }
+        const debt = res.student.debt_flag ? `<span class="debt-badge">ديون: ${res.student.debt_note || 'نعم'}</span>` : '';
+        box.innerHTML = `
+          <div class="alert-ok">
+            <div><strong>${res.student.full_name}</strong> (${res.student.reg_no}) ${debt}</div>
+            <div>المقياس: <strong>${res.exam.module_name}</strong> | القاعة: <strong>${res.exam.room_id}</strong> | المقعد الحالي: <strong>${res.seat_number || 'سيُثبّت عند الإيداع/المسح'}</strong></div>
+          </div>
+        `;
+      } catch (err) {
+        document.getElementById('deskResult').innerHTML = '<div class="alert-err">انقطع الاتصال بالخادم.</div>';
+      }
+    }
+
+    async function deskDepositPhone() {
+      const token = localStorage.getItem(ADMIN_TOKEN_KEY);
+      const ctx = deskCtx();
+      if (!ctx.query) return;
+      try {
+        const res = await apiPost(Object.assign({ action: 'deposit_phone', token }, ctx));
+        document.getElementById('deskResult').innerHTML = res.ok
+          ? `<div class="alert-ok">${res.message} — العلبة: <strong>${res.box_code}</strong> | الفتحة: <strong>${res.slot_number}</strong> | المقعد: <strong>${res.seat_number}</strong></div>`
+          : `<div class="alert-err">${res.message}</div>`;
+        if (res.ok) document.getElementById('scanInput').value = '';
+      } catch (err) {
+        enqueueOffline('deposit_phone', ctx);
+        document.getElementById('deskResult').innerHTML = '<div class="alert-warn">أنت غير متصل: تم حفظ الإيداع في طابور المزامنة المحلية.</div>';
+      }
+    }
+
+    async function deskMarkNoPhone() {
+      const token = localStorage.getItem(ADMIN_TOKEN_KEY);
+      const ctx = deskCtx();
+      if (!ctx.query) return;
+      try {
+        const res = await apiPost(Object.assign({ action: 'mark_no_phone', token }, ctx));
+        document.getElementById('deskResult').innerHTML = res.ok
+          ? `<div class="alert-ok">${res.message}</div>`
+          : `<div class="alert-err">${res.message}</div>`;
+        if (res.ok) document.getElementById('scanInput').value = '';
+      } catch (err) {
+        enqueueOffline('mark_no_phone', ctx);
+        document.getElementById('deskResult').innerHTML = '<div class="alert-warn">تم حفظ التسجيل (بدون هاتف) في طابور المزامنة.</div>';
+      }
+    }
+
+    async function deskReturnPhone() {
+      const token = localStorage.getItem(ADMIN_TOKEN_KEY);
+      const ctx = deskCtx();
+      if (!ctx.query) return;
+      try {
+        const res = await apiPost({ action: 'return_phone', token, query: ctx.query });
+        document.getElementById('deskResult').innerHTML = res.ok
+          ? `<div class="alert-ok">${res.message} (العلبة: ${res.box_code} / فتحة ${res.slot_number})</div>`
+          : `<div class="alert-err">${res.message}</div>`;
+        if (res.ok) document.getElementById('scanInput').value = '';
+      } catch (err) {
+        enqueueOffline('return_phone', { query: ctx.query });
+        document.getElementById('deskResult').innerHTML = '<div class="alert-warn">تم حفظ عملية الاسترجاع في الطابور المحلي.</div>';
+      }
+    }
+
+    async function loadExams() {
+      const token = localStorage.getItem(ADMIN_TOKEN_KEY);
+      const data = await apiPost({ action: 'list_exams', token });
+      const tbody = document.getElementById('examsBody');
+      tbody.innerHTML = (data.exams || []).map((ex) => `
+        <tr>
+          <td><strong>${ex.module_name}</strong><br><small>${ex.exam_id}</small></td>
+          <td>${ex.room_id}</td>
+          <td>${ex.specialty} / ${ex.level_track}</td>
+          <td>${ex.session_period === 'morning' ? 'صباحية' : 'مسائية'} - ${ex.slot_order}</td>
+          <td>${ex.shifted ? 'مُزاح' : 'عادي'}</td>
+          <td><strong>${ex.status}</strong></td>
+          <td dir="ltr">${ex.actual_start_time ? new Date(ex.actual_start_time).toLocaleTimeString('ar-DZ') : '-'}</td>
+          <td style="display:flex;gap:4px;justify-content:center;flex-wrap:wrap;">
+            <button class="green" onclick="startExam('${ex.exam_id}')">بدء الامتحان</button>
+            <button class="amber" onclick="closeExam('${ex.exam_id}')">إغلاق</button>
+            <button class="secondary" onclick="archiveExam('${ex.exam_id}')">أرشفة</button>
+            <button class="red" onclick="reassignSeats('${ex.room_id}','${ex.session_period}','${ex.slot_order}')">إعادة توزيع</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function startExam(examId) {
+      const token = localStorage.getItem(ADMIN_TOKEN_KEY);
+      const r = await apiPost({ action: 'start_exam', token, exam_id: examId });
+      document.getElementById('examsMsg').innerHTML = r.ok ? `<div class="alert-ok">تم تثبيت وقت البداية الفعلي بنجاح (تبدأ مهلة 30 دقيقة الآن).</div>` : `<div class="alert-err">${r.message}</div>`;
+      loadExams();
+    }
+    async function closeExam(examId) {
+      const token = localStorage.getItem(ADMIN_TOKEN_KEY);
+      const r = await apiPost({ action: 'close_exam', token, exam_id: examId });
+      document.getElementById('examsMsg').innerHTML = r.ok ? `<div class="alert-ok">تم إغلاق الامتحان (CLOSED). يمكنك عرض التقرير النهائي.</div>` : `<div class="alert-err">${r.message}</div>`;
+      loadExams();
+    }
+    async function archiveExam(examId) {
+      const token = localStorage.getItem(ADMIN_TOKEN_KEY);
+      const r = await apiPost({ action: 'archive_exam', token, exam_id: examId });
+      document.getElementById('examsMsg').innerHTML = r.ok ? `<div class="alert-ok">تمت أرشفة الامتحان بنجاح.</div>` : `<div class="alert-err">${r.message}</div>`;
+      loadExams();
+    }
+    async function reassignSeats(roomId, period, slot) {
+      if (!confirm('هل تريد حقاً إعادة توزيع مقاعد القاعة ' + roomId + ' بالتبادل العشوائي؟')) return;
+      const token = localStorage.getItem(ADMIN_TOKEN_KEY);
+      const r = await apiPost({ action: 'reassign_room_seats', token, room_id: roomId, session_period: period, slot_order: slot });
+      document.getElementById('examsMsg').innerHTML = r.ok ? `<div class="alert-ok">${r.message}</div>` : `<div class="alert-err">${r.message}</div>`;
+    }
+
+    async function loadStats() {
+      const token = localStorage.getItem(ADMIN_TOKEN_KEY);
+      const data = await apiPost({ action: 'get_admin_stats', token });
+      if (!data.ok) return;
+      const t = data.totals;
+      const k = data.kpis;
+      document.getElementById('statsTotals').innerHTML = `
+        <div class="kpi"><div class="val">${t.registered}</div><div class="lbl">المسجلون</div></div>
+        <div class="kpi"><div class="val">${t.total_deposited_ever}</div><div class="lbl">أودعوا هواتفهم</div></div>
+        <div class="kpi"><div class="val">${t.no_phone}</div><div class="lbl">بدون هاتف</div></div>
+        <div class="kpi"><div class="val">${t.returned}</div><div class="lbl">مسترجع</div></div>
+        <div class="kpi"><div class="val">${t.waiting}</div><div class="lbl">في الانتظار</div></div>
+        <div class="kpi"><div class="val">${t.compliance_rate}%</div><div class="lbl">نسبة الالتزام</div></div>
+      `;
+      document.getElementById('statsKpis').innerHTML = `
+        <div class="kpi"><div class="val">${k.avg_duration_minutes} د</div><div class="lbl">متوسط زمن الحفظ/الاسترجاع</div></div>
+        <div class="kpi"><div class="val">${k.box_occupancy_rate}%</div><div class="lbl">نسبة إشغال العلب</div></div>
+        <div class="kpi"><div class="val">${k.attendance_gap}</div><div class="lbl">الفجوة مع الحضور</div></div>
+        <div class="kpi"><div class="val" style="color:var(--red)">${k.unreturned_phones}</div><div class="lbl">الهواتف غير المسترجعة</div></div>
+      `;
+      document.getElementById('statsBody').innerHTML = (data.breakdown || []).map((b) => `
+        <tr>
+          <td>${b.room_id}</td>
+          <td>${b.specialty_group}</td>
+          <td>${b.level_track}</td>
+          <td>${b.module_name}</td>
+          <td>${b.registered}</td>
+          <td>${b.deposited}</td>
+          <td>${b.returned}</td>
+          <td>${b.no_phone}</td>
+          <td>${b.present}</td>
+          <td>${b.status}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function loadSignatureSheet() {
+      const token = localStorage.getItem(ADMIN_TOKEN_KEY);
+      const data = await apiPost({
+        action: 'get_signature_sheet',
+        token,
+        room_id: document.getElementById('printRoom').value.trim(),
+        session_period: document.getElementById('printPeriod').value,
+        slot_order: document.getElementById('printSlot').value,
+        specialty_filter: document.getElementById('printGroup').value
+      });
+      if (!data.ok) return;
+
+      const groupSel = document.getElementById('printGroup');
+      const cur = groupSel.value;
+      if ((data.group_options || []).length > 1) {
+        groupSel.innerHTML = '<option value="ALL">الكل</option>' + data.group_options.map((g) => `<option value="${g}">${g}</option>`).join('');
+        groupSel.value = cur && Array.from(groupSel.options).some((o) => o.value === cur) ? cur : 'ALL';
+      }
+
+      const m = data.meta;
+      document.getElementById('printMeta').innerHTML = `
+        <span>القاعة: ${data.room_id || 'الكل'}</span>
+        <span>عدد الطلبة: ${m.count}</span>
+        <span>المقياس: ${m.module_name}</span>
+        <span>المستوى / التخصص: ${m.level_specialty}</span>
+        <span>مسؤول المقياس: ${m.module_leader || '—'}</span>
+        ${m.shifted ? '<span style="color:#92400e">[مُزاح]</span>' : ''}
+      `;
+      document.getElementById('printDateSpan').textContent = new Date().toLocaleDateString('ar-DZ');
+      document.getElementById('printBody').innerHTML = (data.rows || []).map((r, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td style="text-align:right; padding-right:12px;">${r.full_name}</td>
+          <td><strong>${r.seat_number}</strong></td>
+          <td></td>
+        </tr>
+      `).join('');
+      document.getElementById('printArea').classList.remove('hidden');
+    }
+
+    async function syncThenPrint() {
+      await syncOfflineQueue();
+      await loadSignatureSheet();
+      window.print();
+    }
+
+    async function loadFinalReport() {
+      const token = localStorage.getItem(ADMIN_TOKEN_KEY);
+      const examId = document.getElementById('reportExamId').value.trim();
+      const data = await apiPost({ action: 'get_final_report', token, exam_id: examId });
+      const box = document.getElementById('reportContainer');
+      if (!data.ok) {
+        box.innerHTML = `<div class="alert-err">${data.message}</div>`;
+        box.classList.remove('hidden');
+        return;
+      }
+      const s = data.session, sum = data.summary;
+      box.innerHTML = `
+        <h3>التقرير النهائي للامتحان: ${s.module_name} (${s.room_id}) ${s.shifted ? '[مُزاح]' : ''}</h3>
+        <p>الحالة: <strong>${s.status}</strong> | الفترة: ${s.session_period} (${s.slot_order}) | بداية فعلية: ${s.actual_start_time || '-'}</p>
+        <div class="grid-4">
+          <div class="kpi"><div class="val">${sum.registered}</div><div class="lbl">المسجلون</div></div>
+          <div class="kpi"><div class="val">${sum.present}</div><div class="lbl">الحاضرون</div></div>
+          <div class="kpi"><div class="val">${sum.phones_deposited}</div><div class="lbl">الهواتف المودعة</div></div>
+          <div class="kpi"><div class="val">${sum.phones_remaining}</div><div class="lbl">المتبقي في العلب</div></div>
+        </div>
+        <h4>الجدول التفصيلي</h4>
+        <table>
+          <thead><tr><th>رقم التسجيل</th><th>الاسم واللقب</th><th>المقعد</th><th>الحضور</th><th>الهاتف</th><th>المدة (د)</th></tr></thead>
+          <tbody>
+            ${data.details.map((d) => `<tr><td dir="ltr">${d.reg_no}</td><td>${d.full_name}</td><td>${d.seat_number}</td><td>${d.attendance}</td><td>${d.phone_status}</td><td>${d.duration_minutes || '-'}</td></tr>`).join('')}
+          </tbody>
+        </table>
+        <h4>ملحق المخالفات والصور (${data.disciplinary_cases.length})</h4>
+        ${data.disciplinary_cases.map((c) => `<p><strong>${c.case_id}</strong> — ${c.student_name} (${c.infraction_type}): ${c.description} ${c.evidence_url ? `<a href="${c.evidence_url}" target="_blank">[صورة الدليل]</a>` : ''}</p>`).join('') || '<p>لا توجد مخالفات مسجلة.</p>'}
+      `;
+      box.classList.remove('hidden');
+    }
+
+    async function loadUsers() {
+      const token = localStorage.getItem(ADMIN_TOKEN_KEY);
+      const data = await apiPost({ action: 'list_users', token });
+      document.getElementById('usersBody').innerHTML = (data.users || []).map((u) => `
+        <tr>
+          <td><strong>${u.username}</strong></td>
+          <td>${u.full_name}</td>
+          <td>${u.role}</td>
+          <td>${u.room_scope}</td>
+          <td>${u.active ? 'مفعّل' : 'موقوف'}</td>
+          <td dir="ltr">${u.last_login ? new Date(u.last_login).toLocaleString('ar-DZ') : '-'}</td>
+          <td>
+            <button class="secondary" onclick="toggleUser('${u.user_id}', ${!u.active})">${u.active ? 'إيقاف' : 'تفعيل'}</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function saveUser() {
+      const token = localStorage.getItem(ADMIN_TOKEN_KEY);
+      const r = await apiPost({
+        action: 'save_user',
+        token,
+        username: document.getElementById('uUsername').value.trim(),
+        full_name: document.getElementById('uFullName').value.trim(),
+        password: document.getElementById('uPassword').value,
+        role: document.getElementById('uRole').value,
+        room_scope: document.getElementById('uScope').value.trim() || 'ALL'
+      });
+      document.getElementById('usersMsg').innerHTML = r.ok ? `<div class="alert-ok">${r.message}</div>` : `<div class="alert-err">${r.message}</div>`;
+      loadUsers();
+    }
+
+    async function toggleUser(userId, active) {
+      const token = localStorage.getItem(ADMIN_TOKEN_KEY);
+      await apiPost({ action: 'toggle_user_status', token, user_id: userId, active });
+      loadUsers();
+    }
+
+    async function importExcelFile() {
+      const file = document.getElementById('excelFileInput').files[0];
+      if (!file) return;
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: 'array' });
+      const sheets = {};
+      ['Rooms', 'Boxes', 'Students', 'Exams', 'Enrollments'].forEach((name) => {
+        if (wb.Sheets[name]) {
+          sheets[name] = XLSX.utils.sheet_to_json(wb.Sheets[name], { defval: '' });
+        }
+      });
+      const token = localStorage.getItem(ADMIN_TOKEN_KEY);
+      const r = await apiPost({ action: 'import_dataset', token, sheets });
+      document.getElementById('importMsg').innerHTML = r.ok
+        ? `<div class="alert-ok">${r.message} — ${JSON.stringify(r.imported)}</div>`
+        : `<div class="alert-err">${r.message}</div>`;
+    }
+
+    function logout() {
+      const token = localStorage.getItem(ADMIN_TOKEN_KEY);
+      if (token) apiPost({ action: 'logout', token }).catch(() => {});
+      localStorage.removeItem(ADMIN_TOKEN_KEY);
+      localStorage.removeItem(ADMIN_USER_KEY);
+      location.reload();
+    }
+
+    // التهيئة: قراءة admin_token فقط دون أي تداخل مع guard_token
+    document.getElementById('apiUrlInput').value = localStorage.getItem(API_KEY) || DEFAULT_API_URL;
+    if (new URLSearchParams(location.search).get('setup') === '1') { const f = document.getElementById('apiUrlField'); if (f) f.classList.remove('hidden'); }
+    const savedAdminUser = localStorage.getItem(ADMIN_USER_KEY);
+    if (localStorage.getItem(ADMIN_TOKEN_KEY) && savedAdminUser) {
+      enterApp(JSON.parse(savedAdminUser));
+    }
+
+    window.addEventListener('online', syncOfflineQueue);
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  </script>
 </body>
 </html>
