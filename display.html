@@ -238,8 +238,81 @@
       return 'note-desk';
     }
 
-    function renderSlides(data, fromSnapshot) {
+    let cachedSlides = [];
+    let currentSlideIdx = 0;
+    let rotatePaused = false;
+    let rotateSecondsLeft = 10;
+    const ROTATE_INTERVAL_SEC = 10;
+
+    function nextSlide(step = 1) {
+      if (!cachedSlides.length) return;
+      currentSlideIdx = (currentSlideIdx + step + cachedSlides.length) % cachedSlides.length;
+      rotateSecondsLeft = ROTATE_INTERVAL_SEC;
+      renderSingleSlide();
+    }
+
+    function toggleRotatePause() {
+      rotatePaused = !rotatePaused;
+      renderSingleSlide();
+    }
+
+    function renderSingleSlide() {
       const container = document.getElementById('slidesContainer');
+      if (!cachedSlides.length) {
+        container.innerHTML = '<div class="empty-msg">لا توجد قاعات أو امتحانات نشطة مطابقة للعرض حالياً.</div>';
+        return;
+      }
+      if (currentSlideIdx >= cachedSlides.length) currentSlideIdx = 0;
+      const s = cachedSlides[currentSlideIdx];
+      const rowsHtml = (s.rows || []).map((r) => `
+        <tr>
+          <td><strong>${escapeHtml(r.first_name)}</strong></td>
+          <td><strong>${escapeHtml(r.last_name)}</strong></td>
+          <td dir="ltr">${escapeHtml(r.reg_no)}</td>
+          <td><span class="seat-num">${escapeHtml(r.seat_number)}</span></td>
+          <td><span class="note-badge ${noteClass(r.note)}">${escapeHtml(r.note)}</span></td>
+        </tr>
+      `).join('');
+
+      container.innerHTML = `
+        <article class="slide-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 18px;background:#0f2c59;color:#fff;font-size:0.9rem;font-weight:700;gap:10px;flex-wrap:wrap;">
+            <span>الشريحة ${currentSlideIdx + 1} من ${cachedSlides.length} — ${rotatePaused ? 'التنقل التلقائي متوقف' : 'الانتقال للقاعة الموالية خلال ' + rotateSecondsLeft + ' ثانية'}</span>
+            <div style="display:flex;gap:6px;">
+              <button class="secondary" style="padding:4px 10px;font-size:0.8rem" onclick="nextSlide(-1)">السابقة</button>
+              <button class="secondary" style="padding:4px 10px;font-size:0.8rem" onclick="toggleRotatePause()">${rotatePaused ? 'استئناف' : 'إيقاف مؤقت'}</button>
+              <button class="secondary" style="padding:4px 10px;font-size:0.8rem" onclick="nextSlide(1)">التالية</button>
+            </div>
+          </div>
+          <div class="slide-header">
+            <h2 class="slide-title">${escapeHtml(s.module_name)} ${s.module_code ? '(' + escapeHtml(s.module_code) + ')' : ''}</h2>
+            <div class="slide-meta">
+              <span class="meta-badge room">القاعة: ${escapeHtml(s.room_id)}</span>
+              <span class="meta-badge">التخصص: ${escapeHtml(s.specialty)}</span>
+              <span class="meta-badge">المستوى: ${escapeHtml(s.level_track)}</span>
+              ${s.sub_group ? `<span class="meta-badge">الفوج: ${escapeHtml(s.sub_group)}</span>` : ''}
+              ${s.shifted ? `<span class="meta-badge shifted">[مُزاح]</span>` : ''}
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>الاسم</th>
+                <th>اللقب</th>
+                <th>رقم التسجيل</th>
+                <th>رقم المقعد</th>
+                <th>ملاحظة</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml || '<tr><td colspan="5" style="padding:24px;color:#64748b">لا يوجد طلبة مسجلون في هذه الشريحة.</td></tr>'}
+            </tbody>
+          </table>
+        </article>
+      `;
+    }
+
+    function renderSlides(data, fromSnapshot) {
       const net = document.getElementById('netStatus');
       net.textContent = fromSnapshot ? 'لقطة محلية احتياطية (غير متصل)' : 'متصل - مباشر';
       net.className = 'status-pill ' + (fromSnapshot ? 'status-offline' : 'status-online');
@@ -247,53 +320,19 @@
       const ts = data.generated_at ? new Date(data.generated_at).toLocaleTimeString('ar-DZ') : '';
       document.getElementById('lastUpdate').textContent = ts ? 'آخر تحديث: ' + ts : '';
 
-      const slides = data.slides || [];
-      if (!slides.length) {
-        container.innerHTML = '<div class="empty-msg">لا توجد قاعات أو امتحانات نشطة مطابقة للعرض حالياً.</div>';
-        return;
-      }
-
-      container.innerHTML = slides.map((s) => {
-        const rowsHtml = (s.rows || []).map((r) => `
-          <tr>
-            <td><strong>${escapeHtml(r.first_name)}</strong></td>
-            <td><strong>${escapeHtml(r.last_name)}</strong></td>
-            <td dir="ltr">${escapeHtml(r.reg_no)}</td>
-            <td><span class="seat-num">${escapeHtml(r.seat_number)}</span></td>
-            <td><span class="note-badge ${noteClass(r.note)}">${escapeHtml(r.note)}</span></td>
-          </tr>
-        `).join('');
-
-        return `
-          <article class="slide-card">
-            <div class="slide-header">
-              <h2 class="slide-title">${escapeHtml(s.module_name)} ${s.module_code ? '(' + escapeHtml(s.module_code) + ')' : ''}</h2>
-              <div class="slide-meta">
-                <span class="meta-badge room">القاعة: ${escapeHtml(s.room_id)}</span>
-                <span class="meta-badge">التخصص: ${escapeHtml(s.specialty)}</span>
-                <span class="meta-badge">المستوى: ${escapeHtml(s.level_track)}</span>
-                ${s.sub_group ? `<span class="meta-badge">الفوج: ${escapeHtml(s.sub_group)}</span>` : ''}
-                ${s.shifted ? `<span class="meta-badge shifted">[مُزاح]</span>` : ''}
-              </div>
-            </div>
-            <table>
-              <thead>
-                <tr>
-                  <th>الاسم</th>
-                  <th>اللقب</th>
-                  <th>رقم التسجيل</th>
-                  <th>رقم المقعد</th>
-                  <th>ملاحظة</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${rowsHtml || '<tr><td colspan="5" style="padding:24px;color:#64748b">لا يوجد طلبة مسجلون في هذه الشريحة.</td></tr>'}
-              </tbody>
-            </table>
-          </article>
-        `;
-      }).join('');
+      cachedSlides = data.slides || [];
+      renderSingleSlide();
     }
+
+    setInterval(() => {
+      if (rotatePaused || cachedSlides.length <= 1) return;
+      rotateSecondsLeft -= 1;
+      if (rotateSecondsLeft <= 0) {
+        currentSlideIdx = (currentSlideIdx + 1) % cachedSlides.length;
+        rotateSecondsLeft = ROTATE_INTERVAL_SEC;
+      }
+      renderSingleSlide();
+    }, 1000);
 
     async function loadDisplay(nocache) {
       const apiUrl = getApiUrl();

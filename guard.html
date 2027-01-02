@@ -405,19 +405,30 @@
       tbody.innerHTML = rows.map((r) => {
         const isPresent = r.attendance_status === 'PRESENT';
         const isAbsent = r.attendance_status === 'ABSENT';
+        const passedDesk = (r.seat_number !== '-' && r.seat_number !== '') || r.phone_status !== 'NOT_PASSED';
         const badgeCls = isPresent ? 'b-present' : (isAbsent ? 'b-absent' : 'b-unverified');
         const badgeTxt = isPresent ? 'حاضر' : (isAbsent ? 'غائب' : 'غير متحقق');
-        const nextStatus = isPresent ? 'ABSENT' : 'PRESENT';
-        const btnTxt = isPresent ? 'تحويل إلى غائب' : 'تحويل إلى حاضر';
-        const btnCls = isPresent ? 'red' : 'green';
+        const officeTxt = passedDesk
+          ? (r.phone_status === 'NO_PHONE' ? 'مسجل (بدون هاتف)' : 'مسجل بالمكتب')
+          : '<span class="badge" style="background:#fef3c7;color:#92400e">توجّه إلى مكتب الامتحان</span>';
+
+        let actionCell = '';
+        if (!passedDesk) {
+          actionCell = `<button class="toggle-btn secondary" disabled style="opacity:0.75;cursor:not-allowed">بانتظار مكتب الامتحان</button>`;
+        } else {
+          const nextStatus = isPresent ? 'ABSENT' : 'PRESENT';
+          const btnTxt = isPresent ? 'تحويل إلى غائب' : 'تحويل إلى حاضر';
+          const btnCls = isPresent ? 'red' : 'green';
+          actionCell = `<button class="toggle-btn ${btnCls}" onclick="toggleAtt('${r.exam_id}','${r.room_id}','${r.reg_no}','${nextStatus}')">${btnTxt}</button>`;
+        }
         return `
           <tr>
             <td><strong>${r.seat_number}</strong></td>
             <td>${r.full_name}</td>
             <td dir="ltr">${r.reg_no}</td>
-            <td>${r.phone_status}</td>
+            <td>${officeTxt}</td>
             <td><span class="badge ${badgeCls}">${badgeTxt}</span></td>
-            <td><button class="toggle-btn ${btnCls}" onclick="toggleAtt('${r.exam_id}','${r.room_id}','${r.reg_no}','${nextStatus}')">${btnTxt}</button></td>
+            <td>${actionCell}</td>
           </tr>
         `;
       }).join('');

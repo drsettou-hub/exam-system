@@ -176,7 +176,7 @@
       </div>
       <div class="field">
         <label>اسم المستخدم</label>
-        <input type="text" id="usernameInput" placeholder="admin أو desk1" />
+        <input type="text" id="usernameInput" placeholder="admin أو head أو desk1" />
       </div>
       <div class="field">
         <label>كلمة المرور</label>
@@ -210,11 +210,12 @@
     </header>
 
     <nav class="tabs no-print">
-      <button class="active" data-tab="desk" onclick="switchTab('desk')">مكتب الامتحان (المسح والهواتف)</button>
-      <button data-tab="exams" onclick="switchTab('exams')">الجلسات والامتحانات</button>
+      <button class="active" id="deskTabBtn" data-tab="desk" onclick="switchTab('desk')">مكتب الامتحان (المسح والهواتف)</button>
+      <button id="examsTabBtn" data-tab="exams" onclick="switchTab('exams')">الجلسات والامتحانات</button>
       <button data-tab="stats" onclick="switchTab('stats')">الإحصائيات الحية</button>
       <button data-tab="print" onclick="switchTab('print')">ورقة الإمضاء PDF / A4</button>
       <button data-tab="report" onclick="switchTab('report')">التقرير النهائي</button>
+      <button data-tab="disciplinary" onclick="switchTab('disciplinary')" id="discTabBtn">المجلس التأديبي</button>
       <button data-tab="users" onclick="switchTab('users')" id="usersTabBtn">الحسابات (Admin)</button>
       <button data-tab="import" onclick="switchTab('import')" id="importTabBtn">استيراد Excel</button>
     </nav>
@@ -255,8 +256,14 @@
 
         <div class="card">
           <h3 style="margin-top:0">إدخال الطالب (مسح RFID / رقم التسجيل / الاسم)</h3>
+          <div style="display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin-bottom:10px;">
+            <label style="display:flex;align-items:center;gap:6px;font-weight:800;color:var(--teal);cursor:pointer;">
+              <input type="checkbox" id="autoScanDeposit" checked style="width:auto;" />
+              وضع التمرير السريع (إيداع هاتف + مقعد تلقائياً عند المسح أو Enter)
+            </label>
+          </div>
           <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-            <input type="text" id="scanInput" placeholder="امسح البطاقة أو اكتب رقم التسجيل أو الاسم..." style="flex:1; min-width:240px; font-size:1.1rem; padding:12px;" onkeypress="if(event.key==='Enter') lookupStudent()" />
+            <input type="text" id="scanInput" placeholder="امسح البطاقة أو اكتب رقم التسجيل أو الاسم..." style="flex:1; min-width:240px; font-size:1.1rem; padding:12px;" onkeypress="if(event.key==='Enter') handleFastScan()" />
             <button onclick="lookupStudent()">بحث ومطابقة</button>
             <button class="green" onclick="deskDepositPhone()">إيداع هاتف + مقعد</button>
             <button class="teal" onclick="deskMarkNoPhone()">حاضر - بدون هاتف</button>
@@ -399,6 +406,35 @@
         <div id="reportContainer" class="card hidden"></div>
       </section>
 
+      
+      <!-- المجلس التأديبي (في واجهة المدير) -->
+      <section id="tab-disciplinary" class="tab-panel hidden">
+        <div class="card" style="overflow-x:auto">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <h3 style="margin:0; color:var(--red)">قائمة الإحالات والمجلس التأديبي</h3>
+            <button class="secondary" onclick="loadAdminDisciplinary()">تحديث القائمة</button>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>رقم الملف</th>
+                <th>القاعة</th>
+                <th>الطالب</th>
+                <th>رقم التسجيل</th>
+                <th>المقعد</th>
+                <th>المخالفة</th>
+                <th>الدليل (صورة)</th>
+                <th>الحالة</th>
+                <th>القرار</th>
+                <th>إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="adminDiscBody"></tbody>
+          </table>
+          <div id="adminDiscMsg"></div>
+        </div>
+      </section>
+
       <!-- 6. إدارة الحسابات (Admin) -->
       <section id="tab-users" class="tab-panel hidden">
         <div class="card">
@@ -413,6 +449,7 @@
                 <option value="guard">حارس / مراقب (guard)</option>
                 <option value="desk">عون مكتب (desk)</option>
                 <option value="committee">لجنة انضباط (committee)</option>
+                <option value="head">رئيس القسم (head)</option>
                 <option value="admin">مدير عام (admin)</option>
               </select>
             </div>
@@ -450,6 +487,7 @@
           <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
             <input type="file" id="excelFileInput" accept=".xlsx,.xls" style="max-width:340px" />
             <button class="green" onclick="importExcelFile()">رفع واستيراد البيانات إلى Google Sheets</button>
+            <button class="amber" onclick="deduplicateSheets()">تنظيف الأسماء/الصفوف المكررة في الجدول</button>
           </div>
           <div id="importMsg"></div>
         </div>
@@ -538,7 +576,7 @@
           action: 'login',
           username,
           password,
-          allowed_roles: ['admin', 'desk']
+          allowed_roles: ['admin', 'desk', 'head']
         });
         if (!data.ok) return showLoginError(data.message || 'فشل تسجيل الدخول.');
         localStorage.setItem(ADMIN_TOKEN_KEY, data.token);
@@ -558,6 +596,13 @@
         document.getElementById('usersTabBtn').classList.add('hidden');
         document.getElementById('importTabBtn').classList.add('hidden');
       }
+      if (user.role === 'head') {
+        document.getElementById('deskTabBtn').classList.add('hidden');
+        document.getElementById('examsTabBtn').classList.add('hidden');
+        switchTab('stats');
+      } else if (user.role === 'desk') {
+        document.getElementById('discTabBtn').classList.add('hidden');
+      }
       setQueue(getQueue());
     }
 
@@ -569,6 +614,7 @@
       if (name === 'exams') loadExams();
       if (name === 'stats') loadStats();
       if (name === 'users') loadUsers();
+      if (name === 'disciplinary') loadAdminDisciplinary();
     }
 
     function deskCtx() {
@@ -869,6 +915,69 @@
       const r = await apiPost({ action: 'import_dataset', token, sheets });
       document.getElementById('importMsg').innerHTML = r.ok
         ? `<div class="alert-ok">${r.message} — ${JSON.stringify(r.imported)}</div>`
+        : `<div class="alert-err">${r.message}</div>`;
+    }
+
+
+    async function handleFastScan() {
+      const auto = document.getElementById('autoScanDeposit');
+      if (auto && auto.checked) {
+        await deskDepositPhone();
+        const inp = document.getElementById('scanInput');
+        if (inp) inp.focus();
+      } else {
+        await lookupStudent();
+      }
+    }
+
+    async function loadAdminDisciplinary() {
+      const token = localStorage.getItem(ADMIN_TOKEN_KEY);
+      const data = await apiPost({ action: 'list_disciplinary_cases', token });
+      const tbody = document.getElementById('adminDiscBody');
+      const cases = data.cases || [];
+      if (!cases.length) {
+        tbody.innerHTML = '<tr><td colspan="10" style="padding:20px;color:#64748b">لا توجد إحالات تأديبية مسجلة حالياً.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = cases.map((c) => {
+        const link = c.evidence_url ? `<a href="${c.evidence_url}" target="_blank">عرض الصورة</a>` : '-';
+        return `
+          <tr>
+            <td><strong>${c.case_id}</strong></td>
+            <td>${c.room_id}</td>
+            <td>${c.student_name}</td>
+            <td dir="ltr">${c.reg_no}</td>
+            <td>${c.seat_number || '-'}</td>
+            <td>${c.infraction_type}</td>
+            <td>${link}</td>
+            <td><strong>${c.status}</strong></td>
+            <td>${c.committee_decision || '-'}</td>
+            <td><button class="secondary" onclick="decideAdminCase('${c.case_id}')">تحديث القرار</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function decideAdminCase(caseId) {
+      const decision = prompt('أدخل قرار المجلس التأديبي:');
+      if (decision === null) return;
+      const token = localStorage.getItem(ADMIN_TOKEN_KEY);
+      const r = await apiPost({
+        action: 'update_disciplinary_case',
+        token,
+        case_id: caseId,
+        status: 'DECIDED',
+        committee_decision: decision
+      });
+      document.getElementById('adminDiscMsg').innerHTML = r.ok ? `<div class="alert-ok">${r.message}</div>` : `<div class="alert-err">${r.message}</div>`;
+      loadAdminDisciplinary();
+    }
+
+    async function deduplicateSheets() {
+      const token = localStorage.getItem(ADMIN_TOKEN_KEY);
+      const r = await apiPost({ action: 'deduplicate_sheets', token });
+      document.getElementById('importMsg').innerHTML = r.ok
+        ? `<div class="alert-ok">${r.message} — الصفوف المحذوفة: ${JSON.stringify(r.removed)}</div>`
         : `<div class="alert-err">${r.message}</div>`;
     }
 

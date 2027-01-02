@@ -81,7 +81,7 @@
       </div>
       <div class="field">
         <label>اسم المستخدم</label>
-        <input type="text" id="usernameInput" placeholder="committee أو admin" />
+        <input type="text" id="usernameInput" placeholder="committee أو head أو admin" />
       </div>
       <div class="field">
         <label>كلمة المرور</label>
@@ -195,7 +195,7 @@
           action: 'login',
           username: document.getElementById('usernameInput').value.trim(),
           password: document.getElementById('passwordInput').value,
-          allowed_roles: ['committee', 'admin']
+          allowed_roles: ['committee', 'admin', 'head']
         });
         if (!data.ok) return showErr(data.message || 'فشل الدخول');
         localStorage.setItem(DISC_TOKEN_KEY, data.token);
